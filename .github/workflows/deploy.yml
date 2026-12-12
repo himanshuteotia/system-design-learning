@@ -1,0 +1,45 @@
+# Deploys the site to Vercel production on every push to main.
+# Needs: repo secret VERCEL_TOKEN, repo variables VERCEL_ORG_ID and VERCEL_PROJECT_ID.
+name: Deploy to Vercel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # lets you run it by hand from the Actions tab
+
+# Only one deploy at a time; a newer push cancels an older one still running.
+concurrency:
+  group: vercel-production
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: react-src/package-lock.json
+
+      # Rebuild the React section from react-src/ into react/ so it is never stale.
+      - name: Build React section
+        working-directory: react-src
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      # The site is plain static files: upload as-is (.vercelignore skips react-src/).
+      - name: Deploy to production
+        run: vercel deploy --prod --yes --token="${{ secrets.VERCEL_TOKEN }}"
