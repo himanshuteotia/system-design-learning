@@ -9,6 +9,12 @@
   const U = (id) => 'https://azure.microsoft.com/updates?id=' + id;
   // [date, type, title, what it means for you, lesson, source]
   const CH = [
+    ['2026-12-11', 'docs', 'A2A: a request without a version gets 0.3 (preview)', 'Protocol 1.0 is GA and 0.3 is preview — but if the call names no version, Foundry serves 0.3. Set 1.0 for production agents.', 'az-foundry-multiagent', 'https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/enable-agent-to-agent-endpoint'],
+    ['2026-12-09', 'docs', 'Cost controls: what they count and who they cover', 'Budgets per project, deployment, agent or session — not per user or Entra group. Tool charges, hosted compute and PTU deployments are not counted. Still applies behind an AI gateway.', 'az-foundry-costs', 'https://learn.microsoft.com/en-us/azure/foundry/concepts/cost-controls'],
+    ['2026-12-07', 'docs', 'AI Gateway in Foundry: connecting is not routing', 'Manage → Gateways lists Azure AI Gateway resources; API Management is added under Connections. Only agents whose model is the connected <code>&lt;connection&gt;/&lt;alias&gt;</code> name go through the gateway, and their identity needs Runtime access.', 'az-ai-gateway', 'https://learn.microsoft.com/en-us/azure/foundry/configuration/enable-ai-api-management-gateway-portal'],
+    ['2026-11-30', 'docs', 'Token limits for API Management gateways moved out of Foundry', 'Limits made earlier in Foundry are read-only now. Edit them in the API Management policy (<code>llm-token-limit</code>): over the rate → 429, over the quota → 403.', 'az-ai-gateway', 'https://learn.microsoft.com/en-us/azure/foundry/control-plane/how-to-enforce-limits-models'],
+    ['2026-11-30', 'docs', 'Agent memory limits written down', '100 scopes per memory store, 10,000 memories per scope, 1,000 searches and 1,000 updates per minute. TTL works only for stores created after TTL support arrived.', 'az-foundry-memory', 'https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-memory'],
+    ['2026-11-24', 'docs', 'Gateway-connected models: tool and feature limits', 'An agent on a <code>&lt;connection&gt;/&lt;alias&gt;</code> model loses guardrails, Foundry IQ, memory, the optimizer and real-time audio; Bing grounding, image generation, computer use and memory search fail with HTTP 400.', 'az-ai-gateway', 'https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/connected-models'],
     ['2026-12-01', 'retire', 'Visual Foundry workflows retired', 'The visual designer is gone. Build multi-agent flows with Microsoft Agent Framework, Logic Apps or A2A instead.', 'az-foundry-multiagent', null],
     ['2026-11-30', 'docs', 'Foundry Control Plane is now “Microsoft Foundry governance”', 'Same Manage area (Fleet, Cost, Operations, Compliance, Quota, Gateways), new name. New Control Plane custom agents can’t be added — register outside agents as external agents.', 'az-foundry-governance', 'https://learn.microsoft.com/en-us/azure/foundry/control-plane/overview'],
     ['2026-11-24', 'preview', 'Optimize agents from insights', 'Foundry suggests and evaluates better instructions and tool descriptions for prompt agents, based on what traces show. Review every suggestion before you ship it.', 'az-foundry-improve', U(581483)],
@@ -39,7 +45,9 @@
   CH.sort((a, b) => b[0].localeCompare(a[0]));   // newest first (stable within a day)
   // announced dates still ahead
   const AHEAD = [
+    ['2027-01-14', 'gpt-4o 2024-05-13 retires — calls get 410 Gone unless the deployment upgrades (replacement gpt-5.1; provisioned never auto-upgrades)', 'az-foundry-model-lifecycle', 'https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule'],
     ['2027-01-15', 'Last day for API Management resources with sku AIGateway — then permanently removed (move to the aigateways resource type)', 'az-ai-gateway', 'https://learn.microsoft.com/en-us/azure/ai-gateway/ai-gateway-resource'],
+    ['2027-04-14', 'gpt-4o 2024-08-06, gpt-4o-mini 2024-07-18 and gpt-4.1 2025-04-14 retire', 'az-foundry-model-lifecycle', 'https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule'],
     ['2027-04-20', 'Azure Functions OpenAI extension support ends', 'az-functions', U(579952)],
     ['2027-04-30', 'Selected Azure AI Content Safety features retire (multimodal analysis, custom categories, container previews)', 'az-foundry-guardrails', U(577474)],
     ['2027-05-07', 'Foundry Control Plane custom agents deprecated (move them to external agents)', 'az-foundry-governance', 'https://learn.microsoft.com/en-us/azure/foundry/control-plane/register-custom-agent'],
@@ -79,7 +87,7 @@
             seen && d > seen ? h('span', { class: 'ch-new' }, 'new for you') : null),
           h('b', null, title), h('div', { class: 'small', html: what }),
           h('div', { class: 'ch-links' }, L ? h('a', { href: '#/l/' + lesson, class: 'gl-link' }, `${L.e} ${L.title} →`) : null,
-            src ? h('a', { href: src, target: '_blank', rel: 'noopener', class: 'gl-link' }, 'Microsoft announcement ↗') : h('span', { class: 'muted small' }, 'from the lesson’s Learn sources'))));
+            src ? h('a', { href: src, target: '_blank', rel: 'noopener', class: 'gl-link' }, src.includes('learn.microsoft.com') ? 'Microsoft Learn page ↗' : 'Microsoft announcement ↗') : h('span', { class: 'muted small' }, 'from the lesson’s Learn sources'))));
       });
     }
     draw();
