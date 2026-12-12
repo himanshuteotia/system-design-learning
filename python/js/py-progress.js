@@ -224,6 +224,41 @@
     app.append(section('🧭 Lessons by stage', h('div', { class: 'card' }, h('div', { class: 'py-stage-rows' }, P.stages.map((s) =>
       h('a', { class: 'py-stage-row', href: '#/stage/' + s.k }, h('span', null, st()[s.k].emoji, ' ', st()[s.k].name, h('span', { class: 'muted small' }, ' · ', st()[s.k].weeks)), bar(s.done, s.total), h('b', null, `${s.done}/${s.total}`)))))));
 
+    // 🎯 practice by stage: one row per stage, the weakest started stage marked
+    {
+      const rate = SD.store.get('py-rate', {});
+      const rows = Object.keys(st()).map((k) => {
+        const ls = SD.pyStageLessons(k), ids = new Set(ls.map((l) => l.id));
+        const answers = (pre) => Object.entries(rate).filter(([key, v]) => key.startsWith(pre + ':') && ids.has(key.split(':')[1]) && (v === 0 || v === 1)).map(([, v]) => v);
+        const quiz = answers('quiz'), out = answers('out');
+        const P = SD.pyStagePractice ? SD.pyStagePractice(ls) : { chal: [], prove: [], solved: 0, right: 0, notYet: [] };
+        const done = ls.filter((l) => SD.pyDone.has(l.id)).length;
+        const pct = [done / (ls.length || 1), P.chal.length ? P.solved / P.chal.length : null, P.prove.length ? P.right / P.prove.length : null,
+          quiz.length ? quiz.filter((v) => v === 1).length / quiz.length : null].filter((x) => x != null);
+        const started = done > 0 || quiz.length > 0 || out.length > 0 || P.solved > 0 || P.right > 0;
+        return { k, ls, done, quiz, out, P, started, score: pct.reduce((a, b) => a + b, 0) / (pct.length || 1) };
+      });
+      const open = rows.filter((r) => r.started && r.score < 1);
+      const weakest = open.length ? open.reduce((a, b) => (b.score < a.score ? b : a)) : rows.find((r) => r.score < 1);
+      const cell = (n, of, href) => h('td', null, of ? (href ? h('a', { href }, `${n}/${of}`) : `${n}/${of}`) : h('span', { class: 'muted' }, '—'));
+      const right = (vals) => (vals.length ? h('td', null, `${Math.round((100 * vals.filter((v) => v === 1).length) / vals.length)}%`, h('span', { class: 'muted small' }, ` of ${vals.length}`)) : h('td', null, h('span', { class: 'muted' }, '—')));
+      app.append(section('🎯 Practice by stage', h('div', { class: 'card py-stage-table-card' },
+        h('p', { class: 'muted small' }, 'Lessons done · quiz and 🔮 predict: how many of your answers were right · ✏️ challenges solved · 🧪 snippets proved. ',
+          h('span', { lang: 'hi' }, '🇮🇳 सबसे कमज़ोर stage पर 👉 लगा है — वहीं अभ्यास कीजिए।')),
+        h('div', { class: 'py-stage-table-wrap' }, h('table', { class: 'py-ops py-stage-table' },
+          h('thead', null, h('tr', null, ...['Stage', '📗 Lessons', '🧠 Quiz', '🔮 Predict', '✏️ Change', '🧪 Prove'].map((t) => h('th', { scope: 'col' }, t)))),
+          h('tbody', null, rows.map((r) => h('tr', { class: r === weakest ? 'weakest' : null },
+            h('th', { scope: 'row' }, h('a', { href: '#/stage/' + r.k }, (r === weakest ? '👉 ' : '') + st()[r.k].emoji + ' ' + st()[r.k].name)),
+            cell(r.done, r.ls.length), right(r.quiz), right(r.out),
+            cell(r.P.solved, r.P.chal.length, r.P.next ? '#/practice/change:' + r.P.next.id : '#/practice/change'),
+            cell(r.P.right, r.P.prove.length, r.P.notYet.length ? '#/practice/proveit:' + r.P.notYet.map((l) => l.id).join(',') : '#/practice/proveit')))))),
+        weakest ? h('p', { class: 'small', style: { marginTop: '8px' } }, '👉 ', h('b', null, `Practise ${st()[weakest.k].name} next: `),
+          weakest.P.next ? h('a', { href: '#/practice/change:' + weakest.P.next.id }, '✏️ its next challenge') : null,
+          weakest.P.next && weakest.P.notYet.length ? ' · ' : null,
+          weakest.P.notYet.length ? h('a', { href: '#/practice/proveit:' + weakest.P.notYet.map((l) => l.id).join(',') }, '🧪 the snippets that are not proved yet') : null,
+          !weakest.P.next && !weakest.P.notYet.length ? h('a', { href: '#/stage/' + weakest.k }, 'open the stage') : null) : null)));
+    }
+
     // 🃏 Python words (glossary flashcards)
     const levels = (SD.pyRuleLevels || []).map(([k]) => k);
     app.append(section('🃏 Python words', h('div', { class: 'card' },
@@ -296,6 +331,28 @@
                 h('span', { class: 'muted small' }, f.n > 1 ? ` · ${f.n}×` : ''),
                 byId[f.id] ? h('span', { class: 'small' }, ' · ', h('a', { href: '#/learn/' + f.id + ':explain' }, '🗣️ ' + byId[f.id].title.split(':')[0])) : null)))] : null,
             h('p', { class: 'small' }, h('a', { href: '#/practice/spot' }, S.tried ? '🔍 Practise more →' : '🔍 Try it →')));
+        })(),
+        (() => {   // 🧪 Prove it: guess the output, then run it — score + the outputs that fooled you
+          const S = SD.pyProveProgress ? SD.pyProveProgress() : null;
+          if (!S || !S.total) return null;
+          const byId = SD.pyById(), open = S.fell.filter((f) => !f.fixed);
+          return h('div', { class: 'py-say-week' },
+            h('p', null, h('b', null, S.tried ? `🧪 Prove it: ${S.right} of ${S.tried} right` : '🧪 Prove it: not tried yet'), h('span', { class: 'muted small' }, S.tried ? ` · ${S.tried} of ${S.total} snippets tried` : ` · ${S.total} snippets`)),
+            S.tried ? h('div', { class: 'nd-bar', title: `${S.tried} of ${S.total} tried` }, h('i', { style: { width: (100 * S.tried) / S.total + '%' } })) : h('p', { class: 'muted small' }, 'Guess what a short piece of code prints, then ▶ Run it. Each one breaks a common wrong idea.'),
+            S.fell.length ? [h('p', { class: 'small', style: { marginBottom: '4px', marginTop: '8px' } }, h('b', null, '❌ Code that fooled you'), h('span', { class: 'muted' }, open.length ? ' — tap one to guess and run it again.' : ' — all right since. 🎉')),
+              h('ul', { class: 'plain-list py-revisit' }, S.fell.slice(0, 6).map((f) => h('li', null, f.fixed ? '✅ ' : '🔴 ',
+                h('a', { href: '#/practice/proveit:' + f.id }, byId[f.id] ? byId[f.id].e + ' ' + byId[f.id].title.split(':')[0] : f.id),
+                h('span', { class: 'muted small' }, f.n > 1 ? ` · fooled you ${f.n}×` : ''),
+                h('div', { class: 'small muted', html: 'The wrong idea: “' + SD.pyExplainWrong[f.id][0] + '”' }))))] : null,
+            h('p', { class: 'small' }, open.length > 1 ? [h('a', { href: '#/practice/proveit:' + open.slice(0, 6).map((f) => f.id).join(',') }, `🧪 Run the ${Math.min(open.length, 6)} red ones again →`), ' · '] : null,
+              h('a', { href: '#/practice/proveit' }, S.tried ? '🧪 Practise more →' : '🧪 Try it →')),
+            (() => {   // ✏️ Change it: challenges solved
+              const C = Object.keys(SD.pyChallenge || {}); if (!C.length) return null;
+              const rate = SD.store.get('py-rate', {}), done = C.filter((id) => rate['chal:' + id] === 1).length, tried = C.filter((id) => rate['chal:' + id] === 0).length;
+              return h('p', { class: 'small', style: { marginTop: '10px' } }, h('b', null, `✏️ Change it: ${done} of ${C.length} solved`),
+                h('span', { class: 'muted' }, tried ? ` · ${tried} tried, not solved yet` : ''), ' · ',
+                h('a', { href: '#/practice/change' }, done === C.length ? 'Practise again →' : done || tried ? 'Next challenge →' : 'Try one →'));
+            })());
         })(),
         h('details', { class: 'py-ex-all' }, h('summary', null, `All ${total} questions`),
           h('ul', { class: 'plain-list py-revisit' }, E.items.map((i) => h('li', null, mark[i.state] + ' ', h('a', { href: '#/learn/' + i.l.id + ':explain' }, i.l.e + ' ' + i.l.title.split(':')[0]),

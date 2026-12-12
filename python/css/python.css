@@ -592,3 +592,48 @@ a.card.py-due + a.card.py-due { margin-top: 8px; }
 .py-fix-wrong { color: var(--muted); text-decoration: line-through; text-decoration-color: #b91c1c; }
 :root[data-theme="dark"] .py-fixbox { border-left-color: var(--bad); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .py-fixbox { border-left-color: var(--bad); } }
+/* 🧪 Prove it practice: output choices */
+.nd-q-opt .py-guess-out { margin: 0; padding: 0; background: none; border: 0; font: 0.9em/1.5 var(--mono, ui-monospace, monospace); white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; color: inherit; }
+/* ✏️ Change it: edit a Prove-it snippet until it prints the target */
+.py-chal { margin-top: 12px; border-left: 4px solid var(--accent); }
+.py-chal-ta { width: 100%; box-sizing: border-box; margin-top: 8px; font: 0.9em/1.5 var(--mono, ui-monospace, monospace); }
+.py-chal-pre { margin: 4px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.py-chal-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 520px) { .py-chal-cmp { grid-template-columns: 1fr; } }
+.py-chal-ok { color: var(--good); font-weight: 600; }
+.py-chal-bad { color: var(--bad); font-weight: 600; }
+/* string-token green: #15803d on the code-box grey (#f0f1f7) is only 4.45:1 — a darker green passes 4.5:1 (light mode only; dark-mode rules are more specific) */
+.tk-m { color: #166534; }
+/* 📋 all Change-it challenges, grouped by stage */
+.py-chal-list { margin-top: 14px; }
+.py-chal-list > summary { cursor: pointer; font-weight: 600; }
+.py-chal-group { margin-top: 10px; }
+.py-chal-list .tag.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* ✏️ / 🧪 results in the Roadmap stage heads */
+.py-stage-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.py-stage-chips .tag { text-decoration: none; }
+/* 🎯 practice by stage (Progress) */
+.py-stage-table-wrap { overflow-x: auto; }
+.py-stage-table { font-family: inherit; font-size: .92rem; min-width: 520px; }
+.py-stage-table th[scope="row"] { font-weight: 600; white-space: nowrap; }
+.py-stage-table tr.weakest { background: color-mix(in srgb, var(--accent) 5%, transparent); box-shadow: inset 4px 0 0 var(--accent); }   /* light tint + side bar: links stay ≥4.5:1 */
+.py-stage-table th[scope="row"] { text-transform: none; letter-spacing: normal; font-size: inherit; }
+.py-stage-table td { white-space: nowrap; }
+/* ❌ → ✅ wrong vs right code pairs (inside 🚩 Gotchas) */
+.py-wr { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.py-wr-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 760px) { .py-wr-cols { grid-template-columns: 1fr; } }
+.py-wr-cols > div { min-width: 0; }
+.py-wr-tag { font-weight: 700; margin-bottom: 4px; }
+.py-wr-bad .py-wr-tag { color: #b91c1c; }    /* darker than --bad/--good: the 🚩 card is tinted, so the theme colours fell to 3.3:1 */
+.py-wr-good .py-wr-tag { color: #166534; }
+:root[data-theme="dark"] .py-wr-bad .py-wr-tag { color: var(--bad); } :root[data-theme="dark"] .py-wr-good .py-wr-tag { color: var(--good); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .py-wr-bad .py-wr-tag { color: var(--bad); } :root:not([data-theme="light"]) .py-wr-good .py-wr-tag { color: var(--good); } }
+.py-wr-out { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* string-token amber: #b45309 on the code-box grey (#f0f1f7) is 4.45:1 — a darker amber passes (light only; the dark-mode rules are more specific) */
+.tk-s { color: #92400e; }
+/* ❌/✅ Which is right? practice */
+.py-which-opt { border: 2px solid var(--border); border-radius: 12px; padding: 10px; }
+.py-which-opt > .btn { margin-top: 8px; width: 100%; }
+.py-which-opt.right { border-color: var(--good); }
+.py-which-opt.wrong { border-color: var(--bad); }

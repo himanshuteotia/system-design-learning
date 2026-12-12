@@ -213,27 +213,223 @@
 
   // 🧪 Prove it: a tiny runnable example that shows the wrong answer is wrong — [code, expected output] (checked in Python 3.14 + Pyodide)
   SD.pyExplainProve = {
-    "start": ["print(\"line 1 runs\")\nprint(\"line 2 runs\")\ntry:\n    x = 1 / 0             # an error on this line\n    print(\"never printed\")\nexcept ZeroDivisionError:\n    print(\"error: Python stops here\")", "line 1 runs\nline 2 runs\nerror: Python stops here"],
+    "start": ["print(\"line 1 runs\")\nprint(\"line 2 runs\")\ntry:\n    x = 1 / 0             # an error on this line\n    print(\"line 3 runs\")  # never reached\nexcept ZeroDivisionError:\n    print(\"error: Python stops here\")", "line 1 runs\nline 2 runs\nerror: Python stops here"],
     "variables": ["a = [1, 2]\nb = a\na.append(3)\nprint(b)        # b changed too\nprint(b is a)   # one list, two names", "[1, 2, 3]\nTrue"],
     "types": ["age = \"30\"           # what input() gives you\nprint(type(age))\nprint(age * 2)       # text repeats!\nprint(int(age) * 2)", "<class 'str'>\n3030\n60"],
     "strings": ["total = 12.5\ntext = f\"Total: {total:.2f}\"\nprint(text)\nprint(type(total))   # still a float\nprint(total + 1)", "Total: 12.50\n<class 'float'>\n13.5"],
     "numbers": ["import math\nprint(0.1 + 0.2)\nprint(0.1 + 0.2 == 0.3)\nprint(math.isclose(0.1 + 0.2, 0.3))\nprint(round(0.1 + 0.2, 2))", "0.30000000000000004\nFalse\nTrue\n0.3"],
     "ifelse": ["score = 95\nif score >= 50:\n    print(\"C\")\nelif score >= 90:\n    print(\"A\")       # never reached!", "C"],
-    "loops": ["import timeit\nrows = list(range(100_000))\na = timeit.timeit(lambda: [r for r in rows], number=10)\nb = timeit.timeit(lambda: [rows[i] for i in range(len(rows))], number=10)\nprint(\"range(len) is slower:\", b > a)", "range(len) is slower: True"],
+    "loops": ["import timeit\nrows = list(range(100_000))\ndirect = timeit.timeit(lambda: [r for r in rows], number=10)\nby_index = timeit.timeit(lambda: [rows[i] for i in range(len(rows))], number=10)\nwinner = \"for row in rows\" if direct < by_index else \"range(len(rows))\"\ntimes = max(direct, by_index) / min(direct, by_index)\nprint(\"faster:\", winner)\nprint(\"by more than 10x:\", times > 10)", "faster: for row in rows\nby more than 10x: False"],
     "lists": ["names = [\"Ravi\", \"Asha\"]\ntop = names.sort()\nprint(top)      # None!\nprint(names)    # sorted in place", "None\n['Asha', 'Ravi']"],
     "tuples": ["totals = {}\ntotals[(\"EU\", \"Jan\")] = 100       # tuple key: fine\nprint(totals)\ntry:\n    totals[[\"EU\", \"Jan\"]] = 100   # list key\nexcept TypeError:\n    print(\"a list can't be a key\")", "{('EU', 'Jan'): 100}\na list can't be a key"],
     "dicts": ["d = {}\nd[\"zebra\"] = 1\nd[\"apple\"] = 2\nprint(list(d))   # the order you added, not sorted", "['zebra', 'apple']"],
     "sets": ["a = {\"pear\", \"apple\", \"fig\"}\nb = {\"fig\", \"apple\", \"pear\"}\nprint(a == b)       # a set has no order\nprint(\"fig\" in a)   # found by its hash", "True\nTrue"],
     "comprehensions": ["rows = [1, 2]\nresult = [print(r) for r in rows]\nprint(result)    # a useless list", "1\n2\n[None, None]"],
-    "choose-collection": ["import timeit\nitems = list(range(100_000))\nfast = set(items)\nslow_t = timeit.timeit(lambda: 99_999 in items, number=100)\nfast_t = timeit.timeit(lambda: 99_999 in fast, number=100)\nprint(\"set is faster:\", fast_t < slow_t)", "set is faster: True"],
+    "choose-collection": ["import timeit\nitems = list(range(100_000))\nfast = set(items)\n# time for ONE lookup (the set is so fast we need many lookups to measure it)\nin_list = timeit.timeit(lambda: 99_999 in items, number=100) / 100\nin_set = timeit.timeit(lambda: 99_999 in fast, number=1_000_000) / 1_000_000\nwinner = \"set\" if in_set < in_list else \"list\"\ntimes = max(in_list, in_set) / min(in_list, in_set)\nprint(\"faster:\", winner)\nprint(\"by more than 100x:\", times > 100)", "faster: set\nby more than 100x: True"],
     "collections": ["from collections import Counter\ncounts = Counter([\"a\", \"a\", \"b\"])\nprint(counts[\"missing\"])\nprint(\"missing\" in counts)   # not even added", "0\nFalse"],
-    "functions": ["import timeit\ndef add(a, b):\n    return a + b\nn = 100_000\nper_call = timeit.timeit(lambda: add(1, 2), number=n) / n\nprint(\"one call takes less than 10 microseconds:\", per_call < 10e-6)", "one call takes less than 10 microseconds: True"],
+    "functions": ["import timeit\ndef add(a, b):\n    return a + b\nn = 100_000\nper_call = timeit.timeit(lambda: add(1, 2), number=n) / n\nif per_call < 0.00001:\n    print(\"one call takes: less than 10 microseconds\")\nelif per_call < 0.001:\n    print(\"one call takes: up to 1 millisecond\")\nelse:\n    print(\"one call takes: more than 1 millisecond\")", "one call takes: less than 10 microseconds"],
     "arguments": ["def add(item, items=[]):\n    items.append(item)\n    return items\nprint(add(1))\nprint(add(2))    # the 1 is still there!", "[1]\n[1, 2]"],
     "scope": ["x = 1\ndef change():\n    x = 2        # a new local x\nchange()\nprint(x)", "1"],
     "func-values": ["rows = [{\"id\": 1, \"amount\": 5}, {\"id\": 2, \"amount\": 2}]\nprint(sorted(rows, key=lambda r: r[\"amount\"]))", "[{'id': 2, 'amount': 2}, {'id': 1, 'amount': 5}]"],
     "exceptions": ["total = 0\nfor value in [\"10\", \"x\", \"5\"]:\n    try:\n        total += int(valu)    # typo!\n    except:\n        pass                  # hides the NameError\nprint(total)                  # 0, and no warning", "0"],
     "modules": ["import sys\nwith open(\"report.py\", \"w\") as f:\n    f.write('print(\"report.py: top-level code runs!\")\\n')\nsys.modules.pop(\"report\", None)   # forget an earlier import\nimport report", "report.py: top-level code runs!"],
     "debugging": ["import traceback\ndef load():\n    return parse()\ndef parse():\n    return int(\"abc\")\ntry:\n    load()\nexcept ValueError:\n    lines = traceback.format_exc().strip().splitlines()\n    print(\"last line:\", lines[-1])", "last line: ValueError: invalid literal for int() with base 10: 'abc'"],
+    "classes": ["class Greeter:\n    def hello(me):          # \"me\" instead of \"self\"\n        return \"hello\"\n\nprint(Greeter().hello())    # works: self is only a name (but please use self)", "hello"],
+    "dunder": ["class Order:\n    def __str__(self):\n        return \"Order 7: 120 AED\"\n    def __repr__(self):\n        return \"Order(id=7, total=120.0)\"\no = Order()\nprint(o)       # print uses __str__\nprint([o])     # a list shows __repr__", "Order 7: 120 AED\n[Order(id=7, total=120.0)]"],
+    "dataclasses": ["from dataclasses import dataclass\n\n@dataclass\nclass Point:\n    x: int\n\nprint(Point(x=\"abc\"))   # no type check!", "Point(x='abc')"],
+    "inheritance": ["class Logger:\n    def log(self, msg):\n        print(\"LOG:\", msg)\n\nclass Report:                  # a report is NOT a logger...\n    def __init__(self):\n        self.logger = Logger() # ...it HAS a logger\n    def run(self):\n        self.logger.log(\"report done\")\n\nReport().run()\nprint(isinstance(Report(), Logger))", "LOG: report done\nFalse"],
+    "properties": ["class Order:\n    def __init__(self):\n        self.lines = [10, 20]\n    @property\n    def total(self):\n        return sum(self.lines)\n\no = Order()\nprint(o.total)\no.lines.append(5)\nprint(o.total)    # worked out again: nothing was saved", "30\n35"],
+    "files": ["import os\nos.makedirs(\"project\", exist_ok=True)\nwith open(\"project/sales_q3.csv\", \"w\") as f:\n    f.write(\"a,b\\n\")\n# the file is in project/, but we run from the folder above:\nprint(os.path.exists(\"sales_q3.csv\"))\nprint(os.path.exists(\"project/sales_q3.csv\"))", "False\nTrue"],
+    "generators": ["def rows():\n    yield 10\n    yield 20\n\ng = rows()\nprint(sum(g))\nprint(sum(g))   # used up: 0", "30\n0"],
+    "decorators": ["import functools\n\ndef plain(func):\n    def wrapper(*args):\n        return func(*args)\n    return wrapper\n\ndef kind(func):\n    @functools.wraps(func)\n    def wrapper(*args):\n        return func(*args)\n    return wrapper\n\n@plain\ndef fetch_rates(): pass\nprint(fetch_rates.__name__)\n\n@kind\ndef fetch_rates(): pass\nprint(fetch_rates.__name__)", "wrapper\nfetch_rates"],
+    "context-managers": ["import contextlib, os, tempfile, threading\n\nwith contextlib.suppress(ZeroDivisionError):\n    1 / 0\nprint(\"suppress: the error was ignored\")\n\nwith tempfile.TemporaryDirectory() as folder:\n    print(\"inside with, folder exists:\", os.path.exists(folder))\nprint(\"after with, folder exists:\", os.path.exists(folder))\n\nwith threading.Lock():\n    print(\"a lock works with 'with' too\")", "suppress: the error was ignored\ninside with, folder exists: True\nafter with, folder exists: False\na lock works with 'with' too"],
+    "type-hints": ["def double(x: int) -> int:\n    return x * 2\n\nprint(double(4))\nprint(double(\"ab\"))   # no error!", "8\nabab"],
+    "testing": ["def average(nums):\n    return sum(nums) / len(nums)\n\ndef test_average():\n    assert average([2, 4]) == 3\n\ntest_average()\nprint(\"test passed\")\ntry:\n    average([])\nexcept ZeroDivisionError:\n    print(\"...but average([]) still crashes\")", "test passed\n...but average([]) still crashes"],
+    "async": ["import asyncio, time\n\ndef work():\n    s = 0\n    for i in range(1_000_000):\n        s += i\n\nasync def task():\n    work()\n\nasync def main():\n    await asyncio.gather(task(), task())\n\nstart = time.perf_counter()\nwork()\none = time.perf_counter() - start\n\nstart = time.perf_counter()\nasyncio.run(main())\ntwo = time.perf_counter() - start\n\nprint(\"two maths tasks with async take:\", \"about 2x as long\" if two > one * 1.5 else \"about the same time\")", "two maths tasks with async take: about 2x as long"],
+    "packaging": ["from importlib.metadata import packages_distributions\nimport dateutil                 # the import name...\nprint(packages_distributions()[\"dateutil\"])   # ...and the pip name", "['python-dateutil']"],
+    "apis": ["import requests\nr = requests.models.Response()\nr.status_code = 404        # what a server sends for \"not found\"\nprint(\"ok?\", r.ok)         # no error yet!\ntry:\n    r.raise_for_status()\nexcept requests.HTTPError:\n    print(\"raise_for_status() makes it an error\")", "ok? False\nraise_for_status() makes it an error"],
+    "cli": ["import sys\ntry:\n    sys.exit(\"Error: file not found\")\nexcept SystemExit as e:\n    print(\"exit value:\", repr(e.code))\n    print(\"success (0)?\", e.code in (0, None))", "exit value: 'Error: file not found'\nsuccess (0)? False"],
+    "csv-reports": ["import csv, io\nrows = csv.DictReader(io.StringIO(\"qty\\n10\\n\"))\nrow = next(rows)\nprint(row[\"qty\"] + row[\"qty\"])            # text!\nprint(int(row[\"qty\"]) + int(row[\"qty\"]))", "1010\n20"],
+    "logging": ["import io, logging\nstream = io.StringIO()\nlog = logging.getLogger(\"levels_demo\")\nlog.handlers.clear()\nlog.propagate = False\nlog.addHandler(logging.StreamHandler(stream))\nlog.setLevel(logging.WARNING)   # where a new program starts\nlog.debug(\"debug message\")\nlog.info(\"info message\")\nlog.warning(\"warning message\")\nprint(stream.getvalue().strip())", "warning message"],
+    "fastapi": ["from pydantic import BaseModel, ValidationError\n\nclass Order(BaseModel):     # FastAPI checks input like this\n    qty: int\n\ntry:\n    Order(qty=\"abc\")\nexcept ValidationError as e:\n    print(\"bad input, field:\", e.errors()[0][\"loc\"])\nprint(Order(qty=2))         # the next request is fine", "bad input, field: ('qty',)\nqty=2"],
+    "sqlite": ["import os, sqlite3\nif os.path.exists(\"shop_demo.db\"):\n    os.remove(\"shop_demo.db\")\ncon = sqlite3.connect(\"shop_demo.db\")   # no server\ncon.close()\nprint(\"just a file:\", os.path.exists(\"shop_demo.db\"))", "just a file: True"],
+    "regex": ["import re\ntext = \"Invoice 42\"\nprint(re.match(r\"\\d+\", text))            # only the start\nprint(re.search(r\"\\d+\", text).group())   # anywhere", "None\n42"],
+    "datetime": ["from datetime import datetime, timezone\nprint(datetime.now().tzinfo)              # no time zone\nprint(datetime.now(timezone.utc).tzinfo)", "None\nUTC"],
+    "config": ["import os\nos.environ.pop(\"SHOP_API_KEY\", None)    # start clean\nwith open(\".env\", \"w\") as f:\n    f.write(\"SHOP_API_KEY=abc123\\n\")\nprint(\"SHOP_API_KEY\" in os.environ)     # not read!\nfor line in open(\".env\"):               # load_dotenv() does this\n    key, value = line.strip().split(\"=\", 1)\n    os.environ[key] = value\nprint(os.environ[\"SHOP_API_KEY\"])", "False\nabc123"],
+    "excel": ["import openpyxl\nwith open(\"old_report.xls\", \"wb\") as f:\n    f.write(b\"an old Excel file\")\ntry:\n    openpyxl.load_workbook(\"old_report.xls\")\nexcept Exception as e:\n    print(type(e).__name__)", "InvalidFileException"],
+    "email-reports": ["from email.message import EmailMessage\nmsg = EmailMessage()\nmsg[\"To\"] = \"asha@example.com\"\ntry:\n    msg[\"To\"] = \"ravi@example.com\"\nexcept ValueError:\n    print(\"a second To is not allowed\")\ndel msg[\"To\"]\nmsg[\"To\"] = \"ravi@example.com\"\nprint(msg[\"To\"])", "a second To is not allowed\nravi@example.com"],
+    "charts": ["import os\nimport matplotlib.pyplot as plt\nif os.path.exists(\"sales_chart.png\"):\n    os.remove(\"sales_chart.png\")\nplt.plot([1, 3, 2])\nplt.savefig(\"sales_chart.png\")    # this saves it\nprint(\"saved:\", os.path.exists(\"sales_chart.png\"))", "saved: True"],
+    "cleaning": ["import pandas as pd\ndf = pd.DataFrame({\"amount\": [5, None, 7]})\ndf.dropna()\nprint(len(df))      # still 3 rows!\ndf = df.dropna()\nprint(len(df))", "3\n2"],
+    "pandas": ["import pandas as pd\ndf = pd.DataFrame({\"amount\": [50, 150], \"region\": [\"EU\", \"EU\"]})\ntry:\n    df[df.amount > 100 and df.region == \"EU\"]\nexcept ValueError:\n    print(\"'and' fails on columns\")\nprint(len(df[(df.amount > 100) & (df.region == \"EU\")]), \"row\")", "'and' fails on columns\n1 row"],
+  };
+
+  // 🧪 Prove-it practice: what people with the wrong idea expect the snippet to print (never the real output)
+  SD.pyProveGuess = {
+    "variables": ["[1, 2]\nFalse"],
+    "types": ["<class 'int'>\n60\n60"],
+    "strings": ["Total: 12.50\n<class 'str'>\n13.5"],
+    "numbers": ["0.3\nTrue\nTrue\n0.3"],
+    "ifelse": ["A", "C\nA"],
+    "lists": ["['Asha', 'Ravi']\n['Asha', 'Ravi']"],
+    "dicts": ["['apple', 'zebra']"],
+    "comprehensions": ["1\n2\n[1, 2]"],
+    "collections": ["KeyError: 'missing'"],
+    "arguments": ["[1]\n[2]"],
+    "scope": ["2"],
+    "func-values": ["[2, 5]"],
+    "exceptions": ["15", "NameError: name 'valu' is not defined"],
+    "modules": [""],
+    "dunder": ["Order 7: 120 AED\n[Order 7: 120 AED]"],
+    "dataclasses": ["TypeError: x must be an int"],
+    "inheritance": ["LOG: report done\nTrue"],
+    "properties": ["30\n30"],
+    "files": ["True\nTrue"],
+    "generators": ["30\n30"],
+    "decorators": ["fetch_rates\nfetch_rates"],
+    "type-hints": ["8\nTypeError: x must be an int"],
+    "apis": ["HTTPError: 404 Client Error"],
+    "cli": ["exit value: 'Error: file not found'\nsuccess (0)? True"],
+    "csv-reports": ["20\n20"],
+    "logging": ["debug message\ninfo message\nwarning message"],
+    "regex": ["42\n42"],
+    "datetime": ["UTC\nUTC"],
+    "config": ["True\nabc123"],
+    "email-reports": ["ravi@example.com"],
+    "cleaning": ["2\n2"],
+    "pandas": ["1 row"],
+    "start": ["line 1 runs\nline 2 runs\nline 3 runs\nerror: Python stops here", "line 1 runs\nline 2 runs\nline 3 runs"],
+    "loops": ["faster: range(len(rows))\nby more than 10x: False", "faster: for row in rows\nby more than 10x: True"],
+    "tuples": ["{('EU', 'Jan'): 100}"],
+    "sets": ["False\nTrue"],
+    "choose-collection": ["faster: list\nby more than 100x: True", "faster: set\nby more than 100x: False"],
+    "functions": ["one call takes: up to 1 millisecond", "one call takes: more than 1 millisecond"],
+    "debugging": ["last line: Traceback (most recent call last):"],
+    "classes": ["SyntaxError: invalid syntax"],
+    "context-managers": ["ZeroDivisionError: division by zero"],
+    "testing": ["test passed"],
+    "async": ["two maths tasks with async take: about the same time"],
+    "packaging": ["['dateutil']"],
+    "fastapi": ["qty=2", "qty='abc'\nqty=2"],
+    "sqlite": ["ConnectionRefusedError: no database server is running"],
+    "excel": [""],
+    "charts": ["saved: False"],
+  };
+
+  // ✏️ Change it: edit the Prove-it snippet until it prints `want` (checked by really running it). must / mustnot: regexes the code must keep / avoid
+  SD.pyChallenge = {
+    "arguments": {"task": "Fix <code>add</code> so each call starts with a <b>new</b> list.", "hi": "<code>add</code> को ठीक कीजिए ताकि हर call नई list से शुरू हो।", "want": "[1]\n[2]", "must": ["def add", "add\\(1\\)", "add\\(2\\)"], "hint": "Use <code>items=None</code>, then inside: <code>if items is None: items = []</code>.", "sol": "def add(item, items=None):\n    if items is None:\n        items = []\n    items.append(item)\n    return items\nprint(add(1))\nprint(add(2))"},
+    "lists": {"task": "Make <code>top</code> the sorted list, and keep <code>names</code> in its old order.", "hi": "<code>top</code> में sorted list हो, और <code>names</code> वैसी ही रहे।", "want": "['Asha', 'Ravi']\n['Ravi', 'Asha']", "must": ["names", "print\\(top\\)"], "hint": "<code>sorted(names)</code> gives back a <b>new</b> list and does not change <code>names</code>.", "sol": "names = [\"Ravi\", \"Asha\"]\ntop = sorted(names)\nprint(top)\nprint(names)"},
+    "variables": {"task": "Make <code>b</code> a <b>copy</b>, so changing <code>a</code> does not change <code>b</code>.", "hi": "<code>b</code> को copy बनाइए, ताकि <code>a</code> बदलने से <code>b</code> न बदले।", "want": "[1, 2]\nFalse", "must": ["a\\.append\\(3\\)", "print\\(b is a\\)"], "hint": "<code>b = a.copy()</code> (or <code>list(a)</code>, or <code>a[:]</code>).", "sol": "a = [1, 2]\nb = a.copy()\na.append(3)\nprint(b)\nprint(b is a)"},
+    "generators": {"task": "Make both <code>sum</code> calls print 30.", "hi": "दोनों <code>sum</code> 30 छापें, ऐसा कीजिए।", "want": "30\n30", "must": ["yield", "sum\\(g\\)"], "hint": "Keep the values: <code>g = list(rows())</code>. A list can be read again and again.", "sol": "def rows():\n    yield 10\n    yield 20\n\ng = list(rows())\nprint(sum(g))\nprint(sum(g))"},
+    "scope": {"task": "Make the program print 2 — <b>without</b> <code>global</code>.", "hi": "Program 2 छापे — <code>global</code> के बिना।", "want": "2", "must": ["def change", "print\\(x\\)"], "mustnot": ["\\bglobal\\b"], "hint": "Let the function <b>return</b> the new value, and assign it: <code>x = change()</code>.", "sol": "x = 1\ndef change():\n    return 2\nx = change()\nprint(x)"},
+    "cleaning": {"task": "Make the first <code>print</code> show 2 as well.", "hi": "पहला <code>print</code> भी 2 दिखाए।", "want": "2\n2", "must": ["dropna\\(\\)", "print\\(len\\(df\\)\\)"], "hint": "<code>df.dropna()</code> gives back a <b>new</b> table. Keep it: <code>df = df.dropna()</code>.", "sol": "import pandas as pd\ndf = pd.DataFrame({\"amount\": [5, None, 7]})\ndf = df.dropna()\nprint(len(df))\ndf = df.dropna()\nprint(len(df))"},
+    "comprehensions": {"task": "Print each row, but don’t build a useless list.", "hi": "हर row छापिए, पर बेकार list मत बनाइए।", "want": "1\n2", "must": ["for r in rows"], "hint": "For actions (like printing), use a normal <code>for</code> loop. A comprehension is for <b>building</b> a list.", "sol": "rows = [1, 2]\nfor r in rows:\n    print(r)"},
+    "csv-reports": {"task": "Make the first line print 20, not 1010.", "hi": "पहली line 1010 नहीं, 20 छापे।", "want": "20\n20", "must": ["row\\[\"qty\"\\]"], "hint": "CSV values are text. Turn them into numbers with <code>int(...)</code> first.", "sol": "import csv, io\nrows = csv.DictReader(io.StringIO(\"qty\\n10\\n\"))\nrow = next(rows)\nprint(int(row[\"qty\"]) + int(row[\"qty\"]))\nprint(int(row[\"qty\"]) + int(row[\"qty\"]))"},
+    "dicts": {"task": "Print the keys in A→Z order.", "hi": "keys को A→Z क्रम में छापिए।", "want": "['apple', 'zebra']", "must": ["d\\[\"zebra\"\\]", "d\\[\"apple\"\\]"], "hint": "A dict keeps the order you added. <code>sorted(d)</code> gives the keys sorted.", "sol": "d = {}\nd[\"zebra\"] = 1\nd[\"apple\"] = 2\nprint(sorted(d))"},
+    "regex": {"task": "Make the first line print <code>42</code> too.", "hi": "पहली line भी <code>42</code> छापे।", "want": "42\n42", "must": ["import re", "Invoice 42"], "hint": "<code>re.match</code> only looks at the <b>start</b>. Use <code>re.search(...).group()</code>.", "sol": "import re\ntext = \"Invoice 42\"\nprint(re.search(r\"\\d+\", text).group())\nprint(re.search(r\"\\d+\", text).group())"},
+    "types": {"task": "Make <code>age</code> a real number, so <code>age * 2</code> prints 60.", "hi": "<code>age</code> को असली number बनाइए, ताकि <code>age * 2</code> 60 छापे।", "want": "<class 'int'>\n60\n60", "must": ["age \\* 2", "type\\(age\\)"], "hint": "<code>age = int(\"30\")</code> — the same as <code>int(input())</code> in a real program.", "sol": "age = int(\"30\")\nprint(type(age))\nprint(age * 2)\nprint(int(age) * 2)"},
+    "ifelse": {"task": "A score of 95 should print <b>A</b>. Fix the order of the checks.", "hi": "95 पर <b>A</b> छपना चाहिए। checks का क्रम ठीक कीजिए।", "want": "A", "must": ["score = 95", "elif"], "hint": "Python stops at the <b>first</b> true check. Put the biggest number first: <code>if score >= 90</code>, then <code>elif score >= 50</code>.", "sol": "score = 95\nif score >= 90:\n    print(\"A\")\nelif score >= 50:\n    print(\"C\")"},
+    "exceptions": {"task": "Fix the typo, and catch <b>only</b> <code>ValueError</code>, so the bad value <code>\"x\"</code> is skipped and the total is 15.", "hi": "typo ठीक कीजिए और सिर्फ़ <code>ValueError</code> पकड़िए, ताकि total 15 हो।", "want": "15", "must": ["except ValueError", "int\\(value\\)"], "mustnot": ["except\\s*:"], "hint": "Write <code>int(value)</code>, and <code>except ValueError:</code> instead of a bare <code>except:</code>.", "sol": "total = 0\nfor value in [\"10\", \"x\", \"5\"]:\n    try:\n        total += int(value)\n    except ValueError:\n        pass\nprint(total)"},
+    "numbers": {"task": "Print <code>0.1 + 0.2</code> as money, with exactly 2 decimals.", "hi": "<code>0.1 + 0.2</code> को पैसे की तरह, 2 decimal के साथ छापिए।", "want": "0.30", "must": ["0\\.1 \\+ 0\\.2"], "mustnot": ["[\\\"']0\\.30[\\\"']"], "hint": "An f-string with a format: <code>f\"{0.1 + 0.2:.2f}\"</code>.", "sol": "print(f\"{0.1 + 0.2:.2f}\")"},
+    "collections": {"task": "Print the most common item and how many times it appears.", "hi": "सबसे ज़्यादा आने वाला item और उसकी गिनती छापिए।", "want": "('a', 2)", "must": ["Counter\\(\\["], "mustnot": ["\\('a', 2\\)"], "hint": "<code>counts.most_common(1)</code> gives a list with one pair. Take the first: <code>[0]</code>.", "sol": "from collections import Counter\ncounts = Counter([\"a\", \"a\", \"b\"])\nprint(counts.most_common(1)[0])"},
+    "func-values": {"task": "Print only the <b>ids</b>, sorted by amount (smallest amount first).", "hi": "सिर्फ़ <b>ids</b> छापिए, amount के क्रम में (सबसे छोटा पहले)।", "want": "[2, 1]", "must": ["sorted\\(", "key="], "mustnot": ["\\[2, 1\\]"], "hint": "Sort first, then pick the id from each row: <code>[r[\"id\"] for r in sorted(...)]</code>.", "sol": "rows = [{\"id\": 1, \"amount\": 5}, {\"id\": 2, \"amount\": 2}]\nprint([r[\"id\"] for r in sorted(rows, key=lambda r: r[\"amount\"])])"},
+    "dunder": {"task": "Make <code>print(o)</code> show the developer text too: <code>Order(id=7, total=120.0)</code>.", "hi": "<code>print(o)</code> भी developer वाला text दिखाए।", "want": "Order(id=7, total=120.0)\n[Order(id=7, total=120.0)]", "must": ["__repr__", "print\\(o\\)", "print\\(\\[o\\]\\)"], "mustnot": ["__str__"], "hint": "When a class has no <code>__str__</code>, <code>print</code> uses <code>__repr__</code>. Delete <code>__str__</code>.", "sol": "class Order:\n    def __repr__(self):\n        return \"Order(id=7, total=120.0)\"\no = Order()\nprint(o)\nprint([o])"},
+    "testing": {"task": "Make <code>average([])</code> give 0 instead of crashing. Keep the test, then print <code>average([])</code>.", "hi": "<code>average([])</code> crash न करे, 0 दे। test रहने दीजिए, फिर <code>average([])</code> छापिए।", "want": "test passed\n0", "must": ["def average", "test_average\\(\\)", "print\\(average\\(\\[\\]\\)\\)"], "hint": "At the start of <code>average</code>: <code>if not nums: return 0</code>.", "sol": "def average(nums):\n    if not nums:\n        return 0\n    return sum(nums) / len(nums)\n\ndef test_average():\n    assert average([2, 4]) == 3\n\ntest_average()\nprint(\"test passed\")\nprint(average([]))"},
+    "logging": {"task": "Make the <b>info</b> message show too (but not debug).", "hi": "<b>info</b> message भी दिखे (debug नहीं)।", "want": "info message\nwarning message", "must": ["log\\.debug\\(\"debug message\"\\)", "log\\.info\\(\"info message\"\\)", "setLevel"], "hint": "The level is the lowest message that shows. Use <code>logging.INFO</code>.", "sol": "import io, logging\nstream = io.StringIO()\nlog = logging.getLogger(\"levels_demo\")\nlog.handlers.clear()\nlog.propagate = False\nlog.addHandler(logging.StreamHandler(stream))\nlog.setLevel(logging.INFO)\nlog.debug(\"debug message\")\nlog.info(\"info message\")\nlog.warning(\"warning message\")\nprint(stream.getvalue().strip())"},
+    "pandas": {"task": "Change the last line: count rows where amount > 100 <b>OR</b> region is EU, and print <code>2 rows</code>.", "hi": "आख़िरी line बदलिए: amount > 100 <b>या</b> region EU वाली rows गिनिए।", "want": "'and' fails on columns\n2 rows", "must": ["\\|", "df\\.amount > 100", "df\\.region == \"EU\""], "mustnot": ["print\\(2"], "hint": "On columns, <b>or</b> is <code>|</code> (and <b>and</b> is <code>&amp;</code>). Keep the brackets around each part.", "sol": "import pandas as pd\ndf = pd.DataFrame({\"amount\": [50, 150], \"region\": [\"EU\", \"EU\"]})\ntry:\n    df[df.amount > 100 and df.region == \"EU\"]\nexcept ValueError:\n    print(\"'and' fails on columns\")\nprint(len(df[(df.amount > 100) | (df.region == \"EU\")]), \"rows\")"},
+    "strings": {"task": "Change the last line so it prints <code>Total: 13.50</code> (the total + 1, as money).", "hi": "आख़िरी line बदलिए ताकि <code>Total: 13.50</code> छपे।", "want": "Total: 12.50\n<class 'float'>\nTotal: 13.50", "must": ["total = 12\\.5", "total \\+ 1"], "mustnot": ["13\\.50"], "hint": "You can do maths inside the braces: <code>f\"Total: {total + 1:.2f}\"</code>.", "sol": "total = 12.5\ntext = f\"Total: {total:.2f}\"\nprint(text)\nprint(type(total))\nprint(f\"Total: {total + 1:.2f}\")"},
+    "sets": {"task": "Print the fruits of <code>a</code> as a list, A→Z.", "hi": "<code>a</code> के fruits को A→Z list में छापिए।", "want": "['apple', 'fig', 'pear']", "must": ["a = \\{\"pear\", \"apple\", \"fig\"\\}"], "mustnot": ["\\['apple'", "\\[\\\"apple\\\""], "hint": "A set has no order. <code>sorted(a)</code> gives a new, sorted <b>list</b>.", "sol": "a = {\"pear\", \"apple\", \"fig\"}\nprint(sorted(a))"},
+    "properties": {"task": "Add a <code>count</code> property (the number of lines), and print <code>o.count</code> at the end.", "hi": "एक <code>count</code> property जोड़िए (lines की गिनती), और आख़िर में <code>o.count</code> छापिए।", "want": "30\n35\n3", "must": ["@property", "o\\.lines\\.append\\(5\\)", "def count", "print\\(o\\.count\\)"], "mustnot": ["print\\(3\\)"], "hint": "Copy the <code>total</code> property and change it: <code>@property</code>, then <code>def count(self): return len(self.lines)</code>.", "sol": "class Order:\n    def __init__(self):\n        self.lines = [10, 20]\n    @property\n    def total(self):\n        return sum(self.lines)\n    @property\n    def count(self):\n        return len(self.lines)\n\no = Order()\nprint(o.total)\no.lines.append(5)\nprint(o.total)\nprint(o.count)"},
+    "decorators": {"task": "Fix <code>plain</code> so the function keeps its own name too.", "hi": "<code>plain</code> को ठीक कीजिए ताकि function का अपना नाम बना रहे।", "want": "fetch_rates\nfetch_rates", "must": ["def plain\\(func\\)", "def kind\\(func\\)", "def plain\\(func\\):\\s*\\n\\s+@functools\\.wraps\\(func\\)"], "mustnot": ["__name__\\s*="], "hint": "Do what <code>kind</code> does: put <code>@functools.wraps(func)</code> on the line above <code>def wrapper</code>.", "sol": "import functools\n\ndef plain(func):\n    @functools.wraps(func)\n    def wrapper(*args):\n        return func(*args)\n    return wrapper\n\ndef kind(func):\n    @functools.wraps(func)\n    def wrapper(*args):\n        return func(*args)\n    return wrapper\n\n@plain\ndef fetch_rates(): pass\nprint(fetch_rates.__name__)\n\n@kind\ndef fetch_rates(): pass\nprint(fetch_rates.__name__)"},
+    "type-hints": {"task": "Hints don't check anything, so check it yourself: make <code>double</code> raise a <code>TypeError</code> for text, and print the error.", "hi": "hints कुछ नहीं जाँचते, तो खुद जाँचिए: text मिलने पर <code>double</code> <code>TypeError</code> दे, और error छापिए।", "want": "8\nerror: need an int", "must": ["def double\\(x: int\\) -> int", "print\\(double\\(4\\)\\)", "isinstance\\(", "raise TypeError"], "mustnot": ["print\\(\\\"error: need an int\\\"\\)"], "hint": "In <code>double</code>: <code>if not isinstance(x, int): raise TypeError(\"need an int\")</code>. Then call it inside <code>try</code> / <code>except TypeError as e: print(\"error:\", e)</code>.", "sol": "def double(x: int) -> int:\n    if not isinstance(x, int):\n        raise TypeError(\"need an int\")\n    return x * 2\n\nprint(double(4))\ntry:\n    print(double(\"ab\"))\nexcept TypeError as e:\n    print(\"error:\", e)"},
+    "modules": {"task": "Change the text written into <code>report.py</code>, so its print runs <b>only</b> when the file is run directly. The import should print nothing.", "hi": "<code>report.py</code> में लिखा text बदलिए, ताकि print <b>सिर्फ़</b> सीधे चलाने पर चले। import पर कुछ न छपे।", "want": "", "must": ["import report", "sys\\.modules\\.pop", "report\\.py: top-level code runs!", "__name__ == "], "hint": "Write the print under a guard: <code>'if __name__ == \"__main__\":\\n    print(...)\\n'</code>.", "sol": "import sys\nwith open(\"report.py\", \"w\") as f:\n    f.write('if __name__ == \"__main__\":\\n    print(\"report.py: top-level code runs!\")\\n')\nsys.modules.pop(\"report\", None)\nimport report"},
+    "start": {"task": "Make <b>line 3</b> run too: change the maths so there is no error.", "hi": "<b>line 3</b> भी चले: गणित बदलिए ताकि error न आए।", "want": "line 1 runs\nline 2 runs\nline 3 runs", "must": ["print\\(\"line 1 runs\"\\)", "print\\(\"line 3 runs\"\\)", "x = ", "try:", "except ZeroDivisionError"], "mustnot": ["1 / 0"], "hint": "Dividing by zero is the error. Try <code>x = 1 / 1</code> (or any number that is not 0).", "sol": "print(\"line 1 runs\")\nprint(\"line 2 runs\")\ntry:\n    x = 1 / 1\n    print(\"line 3 runs\")\nexcept ZeroDivisionError:\n    print(\"error: Python stops here\")"},
+    "context-managers": {"task": "Add one more <code>with</code> at the end: write <code>hi</code> to <code>note.txt</code>, then (after the with) print <code>closed:</code> and <code>f.closed</code>.", "hi": "आख़िर में एक और <code>with</code> जोड़िए: <code>note.txt</code> में <code>hi</code> लिखिए, फिर (with के बाद) <code>closed:</code> और <code>f.closed</code> छापिए।", "want": "suppress: the error was ignored\ninside with, folder exists: True\nafter with, folder exists: False\na lock works with 'with' too\nclosed: True", "must": ["contextlib\\.suppress", "TemporaryDirectory", "threading\\.Lock", "with open\\(", "f\\.closed"], "mustnot": ["print\\(\\\"closed: True\\\"\\)"], "hint": "<code>with open(\"note.txt\", \"w\") as f:</code> then <code>f.write(\"hi\")</code>. After the block (no indent): <code>print(\"closed:\", f.closed)</code>.", "sol": "import contextlib, os, tempfile, threading\n\nwith contextlib.suppress(ZeroDivisionError):\n    1 / 0\nprint(\"suppress: the error was ignored\")\n\nwith tempfile.TemporaryDirectory() as folder:\n    print(\"inside with, folder exists:\", os.path.exists(folder))\nprint(\"after with, folder exists:\", os.path.exists(folder))\n\nwith threading.Lock():\n    print(\"a lock works with 'with' too\")\n\nwith open(\"note.txt\", \"w\") as f:\n    f.write(\"hi\")\nprint(\"closed:\", f.closed)"},
+    "packaging": {"task": "Print one line: the import name, an arrow, and the pip name <b>as text</b> (not a list): <code>dateutil -> python-dateutil</code>.", "hi": "एक line छापिए: import नाम, तीर, और pip नाम <b>text</b> की तरह (list नहीं)।", "want": "dateutil -> python-dateutil", "must": ["packages_distributions\\(\\)", "import dateutil", "\\[0\\]"], "mustnot": ["python-dateutil"], "hint": "<code>packages_distributions()[\"dateutil\"]</code> is a <b>list</b>. Take the first item with <code>[0]</code>: <code>print(\"dateutil ->\", ...[0])</code>.", "sol": "from importlib.metadata import packages_distributions\nimport dateutil\nprint(\"dateutil ->\", packages_distributions()[\"dateutil\"][0])"},
+    "classes": {"task": "Use <code>self</code>, and give each greeter a <b>name</b>: make <code>Greeter(\"Asha\").hello()</code> print <code>hello Asha</code>.", "hi": "<code>self</code> लिखिए और हर greeter को एक <b>नाम</b> दीजिए: <code>Greeter(\"Asha\").hello()</code> से <code>hello Asha</code> छपे।", "want": "hello Asha", "must": ["class Greeter", "def hello", "def __init__\\(self", "self\\.name", "def hello\\(self\\)"], "mustnot": ["hello Asha"], "hint": "Add <code>def __init__(self, name): self.name = name</code>. In <code>hello</code>, return <code>f\"hello {self.name}\"</code>. Call it: <code>Greeter(\"Asha\").hello()</code>.", "sol": "class Greeter:\n    def __init__(self, name):\n        self.name = name\n\n    def hello(self):\n        return f\"hello {self.name}\"\n\nprint(Greeter(\"Asha\").hello())"},
+    "inheritance": {"task": "Give <code>Report</code> a second helper: a <code>Mailer</code> class whose <code>send(msg)</code> prints <code>MAIL: …</code>. <code>run()</code> should log <b>and</b> mail. Use “has a”, not inheritance.", "hi": "<code>Report</code> को दूसरा helper दीजिए: <code>Mailer</code> class, जिसका <code>send(msg)</code> <code>MAIL: …</code> छापे। inheritance नहीं, “has a” इस्तेमाल कीजिए।", "want": "LOG: report done\nMAIL: report done\nFalse", "must": ["class Logger", "self\\.logger = Logger\\(\\)", "print\\(isinstance\\(Report\\(\\), Logger\\)\\)", "class Mailer", "self\\.mailer = Mailer\\(\\)"], "mustnot": ["class Report\\(", "print\\(\"MAIL: report done\"\\)"], "hint": "Copy the <code>Logger</code> class and rename it. In <code>__init__</code> add <code>self.mailer = Mailer()</code>, and in <code>run</code> call <code>self.mailer.send(\"report done\")</code>.", "sol": "class Logger:\n    def log(self, msg):\n        print(\"LOG:\", msg)\n\nclass Mailer:\n    def send(self, msg):\n        print(\"MAIL:\", msg)\n\nclass Report:\n    def __init__(self):\n        self.logger = Logger()\n        self.mailer = Mailer()\n    def run(self):\n        self.logger.log(\"report done\")\n        self.mailer.send(\"report done\")\n\nReport().run()\nprint(isinstance(Report(), Logger))"},
+    "dataclasses": {"task": "A dataclass does not check types. Add a check: in <code>__post_init__</code>, raise a <code>TypeError</code> when <code>x</code> is not an int. Print the error, then a good <code>Point(x=3)</code>.", "hi": "dataclass types नहीं जाँचता। <code>__post_init__</code> में check जोड़िए: <code>x</code> int न हो तो <code>TypeError</code>। error छापिए, फिर सही <code>Point(x=3)</code>।", "want": "error: x must be an int\nPoint(x=3)", "must": ["@dataclass", "Point\\(x=\"abc\"\\)", "def __post_init__\\(self\\)", "raise TypeError"], "mustnot": ["print\\(\"error: x must be an int\"\\)", "print\\(\"Point\\(x=3\\)\"\\)"], "hint": "Inside the class: <code>def __post_init__(self):</code> then <code>if not isinstance(self.x, int): raise TypeError(\"x must be an int\")</code>. Make <code>Point(x=\"abc\")</code> inside <code>try</code> / <code>except TypeError as e</code>.", "sol": "from dataclasses import dataclass\n\n@dataclass\nclass Point:\n    x: int\n\n    def __post_init__(self):\n        if not isinstance(self.x, int):\n            raise TypeError(\"x must be an int\")\n\ntry:\n    print(Point(x=\"abc\"))\nexcept TypeError as e:\n    print(\"error:\", e)\nprint(Point(x=3))"},
+    "apis": {"task": "<code>requests</code> does not raise an error by itself. Add your own check: if <code>r.ok</code> is False, print <code>failed with</code> and the status code. (Delete the <code>try</code> part.)", "hi": "<code>requests</code> खुद error नहीं देता। अपना check जोड़िए: <code>r.ok</code> False हो तो <code>failed with</code> और status code छापिए।", "want": "failed with 404", "must": ["requests\\.models\\.Response\\(\\)", "r\\.status_code = 404", "if not r\\.ok", "r\\.status_code\\)"], "mustnot": ["print\\(\"failed with 404\"\\)", "\"failed with 404\""], "hint": "<code>if not r.ok:</code> then <code>print(\"failed with\", r.status_code)</code>.", "sol": "import requests\nr = requests.models.Response()\nr.status_code = 404\nif not r.ok:\n    print(\"failed with\", r.status_code)"},
+    "cli": {"task": "Change the exit so it means <b>success</b>.", "hi": "exit को ऐसा बदलिए कि उसका मतलब <b>success</b> हो।", "want": "exit value: 0\nsuccess (0)? True", "must": ["except SystemExit as e", "print\\(\"exit value:\", repr\\(e\\.code\\)\\)", "sys\\.exit\\(0\\)"], "hint": "Exit code <b>0</b> means success. Any other number (or a text message) means failure: <code>sys.exit(0)</code>.", "sol": "import sys\ntry:\n    sys.exit(0)\nexcept SystemExit as e:\n    print(\"exit value:\", repr(e.code))\n    print(\"success (0)?\", e.code in (0, None))"},
+    "sqlite": {"task": "Use the database: create a table <code>sales</code>, insert one row <b>with <code>?</code> placeholders</b>, and print how many rows it has.", "hi": "database इस्तेमाल कीजिए: <code>sales</code> table बनाइए, <b><code>?</code> placeholders</b> से एक row डालिए, और rows की गिनती छापिए।", "want": "rows: 1", "must": ["sqlite3\\.connect\\(\"shop_demo\\.db\"\\)", "CREATE TABLE sales", "VALUES \\(\\?, \\?\\)", "COUNT\\(\\*\\)"], "mustnot": ["print\\(\"rows: 1\"\\)", "f\"INSERT", "f'INSERT"], "hint": "<code>con.execute(\"CREATE TABLE sales (region TEXT, amount REAL)\")</code>, then <code>con.execute(\"INSERT INTO sales VALUES (?, ?)\", (\"EU\", 120.5))</code>, then <code>con.execute(\"SELECT COUNT(*) FROM sales\").fetchone()[0]</code>.", "sol": "import os, sqlite3\nif os.path.exists(\"shop_demo.db\"):\n    os.remove(\"shop_demo.db\")\ncon = sqlite3.connect(\"shop_demo.db\")\ncon.execute(\"CREATE TABLE sales (region TEXT, amount REAL)\")\ncon.execute(\"INSERT INTO sales VALUES (?, ?)\", (\"EU\", 120.5))\nprint(\"rows:\", con.execute(\"SELECT COUNT(*) FROM sales\").fetchone()[0])\ncon.close()"},
+    "datetime": {"task": "Make a UTC date for 12 Dec 2026, add <b>7 days</b>, and print only the date (YYYY-MM-DD).", "hi": "12 Dec 2026 की UTC date बनाइए, <b>7 दिन</b> जोड़िए, और सिर्फ़ date छापिए।", "want": "2026-12-19", "must": ["from datetime import", "timezone\\.utc", "\\+\\s*timedelta\\(days=7\\)"], "mustnot": ["2026-12-19", "\\b19\\b", "[\\\"']2026-12-"], "hint": "<code>start = datetime(2026, 12, 12, tzinfo=timezone.utc)</code>, then <code>(start + timedelta(days=7)).date()</code>. Import <code>timedelta</code> too.", "sol": "from datetime import datetime, timedelta, timezone\nstart = datetime(2026, 12, 12, tzinfo=timezone.utc)\nprint((start + timedelta(days=7)).date())"},
+    "config": {"task": "Add a last line: read <code>SHOP_DB_URL</code>, which is <b>not</b> set, without a <code>KeyError</code> — print <code>not set</code> as the default.", "hi": "आख़िरी line जोड़िए: <code>SHOP_DB_URL</code> (जो set नहीं है) बिना <code>KeyError</code> पढ़िए — default <code>not set</code> छापिए।", "want": "False\nabc123\nnot set", "must": ["\\.env", "os\\.environ\\[\"SHOP_API_KEY\"\\]", "os\\.environ\\.get\\(\"SHOP_DB_URL\", "], "mustnot": ["print\\(\"not set\"\\)"], "hint": "<code>os.environ[\"X\"]</code> crashes when X is missing. <code>os.environ.get(\"SHOP_DB_URL\", \"not set\")</code> gives the default instead.", "sol": "import os\nos.environ.pop(\"SHOP_API_KEY\", None)\nwith open(\".env\", \"w\") as f:\n    f.write(\"SHOP_API_KEY=abc123\\n\")\nprint(\"SHOP_API_KEY\" in os.environ)\nfor line in open(\".env\"):\n    key, value = line.strip().split(\"=\", 1)\n    os.environ[key] = value\nprint(os.environ[\"SHOP_API_KEY\"])\nprint(os.environ.get(\"SHOP_DB_URL\", \"not set\"))"},
+    "fastapi": {"task": "Make the model stricter and richer: <code>qty</code> must be <b>more than 0</b> (use <code>Field(gt=0)</code>), and add <code>item: str = \"pen\"</code>. Test it with <code>qty=0</code>.", "hi": "model को सख़्त बनाइए: <code>qty</code> <b>0 से ज़्यादा</b> हो (<code>Field(gt=0)</code>), और <code>item: str = \"pen\"</code> जोड़िए। <code>qty=0</code> से test कीजिए।", "want": "bad input, field: ('qty',)\nqty=2 item='pen'", "must": ["class Order\\(BaseModel\\)", "except ValidationError as e", "Field\\(gt=0\\)", "Order\\(qty=0\\)", "item: str = \"pen\""], "mustnot": ["print\\(\\\"qty=2"], "hint": "Import <code>Field</code> from pydantic. Write <code>qty: int = Field(gt=0)</code> and on the next line <code>item: str = \"pen\"</code>. Then try <code>Order(qty=0)</code>.", "sol": "from pydantic import BaseModel, Field, ValidationError\n\nclass Order(BaseModel):\n    qty: int = Field(gt=0)\n    item: str = \"pen\"\n\ntry:\n    Order(qty=0)\nexcept ValidationError as e:\n    print(\"bad input, field:\", e.errors()[0][\"loc\"])\nprint(Order(qty=2))"},
+    "excel": {"task": "Make a <b>real</b> <code>.xlsx</code> instead: write <code>Total</code> in A1 and <code>120</code> in B1, save it as <code>report.xlsx</code>, load it back and print B1.", "hi": "असली <code>.xlsx</code> बनाइए: A1 में <code>Total</code>, B1 में <code>120</code> लिखिए, <code>report.xlsx</code> नाम से save कीजिए, फिर load करके B1 छापिए।", "want": "120", "must": ["import openpyxl", "Workbook\\(\\)", "\\.save\\(\"report\\.xlsx\"\\)", "load_workbook\\(\"report\\.xlsx\"\\)", "\\[\"B1\"\\] = 120", "\\[\"B1\"\\]\\.value"], "mustnot": ["print\\(120\\)", "print\\(\"120\"\\)"], "hint": "<code>wb = openpyxl.Workbook()</code>, <code>ws = wb.active</code>, <code>ws[\"B1\"] = 120</code>, <code>wb.save(\"report.xlsx\")</code>. Read: <code>openpyxl.load_workbook(\"report.xlsx\").active[\"B1\"].value</code>.", "sol": "import openpyxl\nwb = openpyxl.Workbook()\nws = wb.active\nws[\"A1\"] = \"Total\"\nws[\"B1\"] = 120\nwb.save(\"report.xlsx\")\nprint(openpyxl.load_workbook(\"report.xlsx\").active[\"B1\"].value)"},
+    "email-reports": {"task": "Send the report to <b>both</b> Asha and Ravi: put them in a list, and set <b>one</b> <code>To</code> header with <code>\", \".join(...)</code>.", "hi": "report <b>दोनों</b> को भेजिए: list बनाइए, और <code>\", \".join(...)</code> से <b>एक</b> <code>To</code> header set कीजिए।", "want": "asha@example.com, ravi@example.com", "must": ["from email\\.message import EmailMessage", "EmailMessage\\(\\)", "\", \"\\.join\\(", "msg\\[\"To\"\\] = "], "mustnot": ["print\\(\"asha", "asha@example\\.com, ravi", "msg\\[\"To\"\\] = [\"\\'][^\"\\']*@"], "hint": "<code>people = [\"asha@example.com\", \"ravi@example.com\"]</code>, then <code>msg[\"To\"] = \", \".join(people)</code>. One header, many addresses.", "sol": "from email.message import EmailMessage\nmsg = EmailMessage()\npeople = [\"asha@example.com\", \"ravi@example.com\"]\nmsg[\"To\"] = \", \".join(people)\nprint(msg[\"To\"])"},
+    "charts": {"task": "Give the chart a title <code>Sales</code> before you save it, and print the title back from the chart.", "hi": "save करने से पहले chart को <code>Sales</code> title दीजिए, और chart से title वापस पढ़कर छापिए।", "want": "saved: True\ntitle: Sales", "must": ["plt\\.savefig\\(\"sales_chart\\.png\"\\)", "os\\.path\\.exists\\(\"sales_chart\\.png\"\\)", "plt\\.title\\(\"Sales\"\\)", "get_title\\(\\)"], "mustnot": ["print\\(\"title: Sales\"\\)"], "hint": "<code>plt.title(\"Sales\")</code> before <code>savefig</code>. To read it: <code>plt.gca().get_title()</code> (<code>gca</code> = get current axes).", "sol": "import os\nimport matplotlib.pyplot as plt\nif os.path.exists(\"sales_chart.png\"):\n    os.remove(\"sales_chart.png\")\nplt.plot([1, 3, 2])\nplt.title(\"Sales\")\nplt.savefig(\"sales_chart.png\")\nprint(\"saved:\", os.path.exists(\"sales_chart.png\"))\nprint(\"title:\", plt.gca().get_title())"},
+  };
+
+  // 🎯 one stage's ✏️ challenges and 🧪 prove-it snippets with your results (Study plan, Roadmap, stage page)
+  SD.pyStagePractice = (ls) => {
+    const rate = SD.store.get('py-rate', {}), C = SD.pyChallenge || {}, G = SD.pyProveGuess || {}, E = SD.pyExplainProve || {};
+    const chal = ls.filter((l) => C[l.id]), prove = ls.filter((l) => G[l.id] && E[l.id]);
+    return { chal, prove, solved: chal.filter((l) => rate['chal:' + l.id] === 1).length,
+      next: chal.find((l) => rate['chal:' + l.id] === 0) || chal.find((l) => rate['chal:' + l.id] !== 1),
+      right: prove.filter((l) => rate['proveit:' + l.id] === 1).length, notYet: prove.filter((l) => rate['proveit:' + l.id] !== 1) };
+  };
+  SD.pyStagePracticeLine = (ls, { hindi = true } = {}) => {
+    const P = SD.pyStagePractice(ls), short = (l) => l.title.split(/[:—(]/)[0].trim();
+    if (!P.chal.length && !P.prove.length) return null;
+    return h('div', { class: 'nd-week-build' }, '🎯 ', h('b', null, 'Practice this stage: '),
+      P.chal.length ? ['✏️ ', P.next ? h('a', { href: '#/practice/change:' + P.next.id }, `${P.solved}/${P.chal.length} challenges solved → next: ${short(P.next)}`) : h('span', null, `all ${P.chal.length} challenges solved ✅`)] : null,
+      P.chal.length && P.prove.length ? ' · ' : null,
+      P.prove.length ? ['🧪 ', P.notYet.length ? h('a', { href: '#/practice/proveit:' + P.notYet.map((l) => l.id).join(',') }, `prove it: ${P.right}/${P.prove.length} right → run the rest`) : h('span', null, `prove it: all ${P.prove.length} right ✅`)] : null,
+      hindi ? h('div', { class: 'py-rem-hi small', lang: 'hi' }, '🇮🇳 हफ़्ता ✓ करने से पहले इस stage के challenges खुद हल कीजिए।') : null);
+  };
+
+  SD.pyChallengeBox = (id, opts = {}) => {   // opts.onDone(): called after a Check (solved or not)
+    const c = (SD.pyChallenge || {})[id], P = (SD.pyExplainProve || {})[id];
+    if (!c || !P) return null;
+    const solved = () => !!SD.store.get('py-chal', {})[id];
+    const ta = h('textarea', { class: 'py-edit py-chal-ta', spellcheck: 'false', rows: P[0].split('\n').length + 1, 'aria-label': 'Code to change' });
+    ta.value = P[0];
+    const out = h('div', { class: 'py-chal-out', 'aria-live': 'polite' });
+    const pre = (label, text) => [h('div', { class: 'mini-title' }, label), h('pre', { class: 'py-chal-pre' }, text === '' ? '(nothing is printed)' : text)];
+    const status = h('span', { class: 'muted small' }, solved() ? ' ✅ solved before' : '');
+    const check = async () => {
+      const code = ta.value;
+      out.innerHTML = '';
+      // a rule the starting code already meets = a line to keep; any other rule = the fix itself (checked once the output matches)
+      const has = (m, t) => new RegExp(m).test(t), keep = c.must.filter((m) => has(m, P[0])), fix = c.must.filter((m) => !has(m, P[0]));
+      const missing = keep.filter((m) => !has(m, code)), banned = (c.mustnot || []).filter((m) => has(m, code));
+      if (missing.length) {
+        out.append(h('p', { class: 'py-chal-bad' }, '🙅 Keep the main lines of the code. Change only what the task asks — don’t just print the answer.'));
+        return;
+      }
+      out.append(h('p', { class: 'muted small' }, '⏳ Running your code…'));
+      const r = await SD.pyRun(code), got = (r.out || '').replace(/\s+$/, '');
+      out.innerHTML = '';
+      if (got === c.want && !r.err && (banned.length || fix.some((m) => !has(m, code)))) {
+        out.append(h('p', { class: 'py-chal-bad' }, banned.length ? '🤏 The output is right, but the task asks you to do it without that. Open 💭 Hint.' : '🤏 The output is right, but not done the way the task asks. Open 💭 Hint.'));
+        if (opts.onDone) opts.onDone(false);
+        return;
+      }
+      if (got === c.want && !r.err) {
+        const st = SD.store.get('py-chal', {}); const first = !st[id]; st[id] = 1; SD.store.set('py-chal', st);
+        const rate = SD.store.get('py-rate', {}); rate['chal:' + id] = 1; SD.store.set('py-rate', rate);   // the practice hub counts it
+        if (first && SD.pyLogAnswer) SD.pyLogAnswer('chal:' + id, 1);
+        status.textContent = ' ✅ solved';
+        out.append(h('p', { class: 'py-chal-ok' }, '✅ Yes! It prints exactly the target. You changed the code and proved the fix.'), ...pre('Your output', got));
+      } else {
+        const rate = SD.store.get('py-rate', {});
+        if (rate['chal:' + id] == null) { rate['chal:' + id] = 0; SD.store.set('py-rate', rate); if (SD.pyLogAnswer) SD.pyLogAnswer('chal:' + id, 0); }   // tried, not solved yet
+        out.append(h('p', { class: 'py-chal-bad' }, r.err ? '❌ Python stopped with an error. Read the last line:' : '❌ Not yet. Compare the two outputs line by line.'),
+          h('div', { class: 'py-chal-cmp' }, h('div', null, ...pre('Your output', got)), h('div', null, ...pre('Target', c.want))));
+      }
+      if (opts.onDone) opts.onDone(got === c.want && !r.err);
+    };
+    return h('div', { class: 'card py-chal' },
+      h('div', { class: 'r-label' }, '✏️ Change it ', status),
+      h('p', { html: c.task }), h('p', { class: 'py-rem-hi', lang: 'hi', html: '🇮🇳 ' + c.hi }),
+      ...pre('Target output', c.want),
+      ta,
+      h('div', { class: 'recall-actions', style: { justifyContent: 'flex-start' } },
+        h('button', { class: 'btn primary', type: 'button', onclick: check }, '▶ Check'),
+        h('button', { class: 'btn', type: 'button', onclick: () => { ta.value = P[0]; out.innerHTML = ''; } }, '↺ Start again')),
+      out,
+      h('details', { class: 'nd-hint' }, h('summary', null, '💭 Hint'), h('p', { html: c.hint })),
+      h('details', { class: 'nd-sol' }, h('summary', null, '✅ Show a solution'), SD.pyCode(c.sol, 'py', c.want)));
   };
 
   // how many key ideas a text covers: [hit, total]
@@ -252,20 +448,32 @@
   };
 
   // 🔍 Spot the mistake results: latest result per question (py-rate) + how often each wrong idea fooled you (py-log)
-  SD.pySpotProgress = () => {
-    const rate = SD.store.get('py-rate', {}), log = SD.store.get('py-log', []);
-    const ids = Object.keys(SD.pyExplainRight || {});
-    const tried = ids.filter((id) => rate['spot:' + id] != null), right = tried.filter((id) => rate['spot:' + id] === 1);
+  // score + the wrong ideas that fooled you, for one practice kind ('spot' or 'proveit')
+  const kindProgress = (kind, ids) => {
+    const rate = SD.store.get('py-rate', {}), log = SD.store.get('py-log', []), pre = kind + ':';
+    const tried = ids.filter((id) => rate[pre + id] != null), right = tried.filter((id) => rate[pre + id] === 1);
     const misses = {};
-    log.forEach(([, k, v]) => { if (v === 0 && /^spot:/.test(k)) misses[k.slice(5)] = (misses[k.slice(5)] || 0) + 1; });
+    log.forEach(([, k, v]) => { if (v === 0 && k.startsWith(pre)) misses[k.slice(pre.length)] = (misses[k.slice(pre.length)] || 0) + 1; });
     // fell for it: missed at least once and the latest try is still wrong first, then missed-but-now-right
-    const fell = Object.entries(misses).filter(([id]) => SD.pyExplainWrong && SD.pyExplainWrong[id])
-      .map(([id, n]) => ({ id, n, fixed: rate['spot:' + id] === 1 }))
+    const fell = Object.entries(misses).filter(([id]) => ids.includes(id) && SD.pyExplainWrong && SD.pyExplainWrong[id])
+      .map(([id, n]) => ({ id, n, fixed: rate[pre + id] === 1 }))
       .sort((a, b) => (a.fixed - b.fixed) || (b.n - a.n));
     return { total: ids.length, tried: tried.length, right: right.length, fell };
   };
+  SD.pySpotProgress = () => kindProgress('spot', Object.keys(SD.pyExplainRight || {}));
+  SD.pyProveProgress = () => kindProgress('proveit', Object.keys(SD.pyProveGuess || {}).filter((id) => (SD.pyExplainProve || {})[id]));
 
   // 📝 wrong ideas to fix: spot questions you missed in the last `days` days and have not got right since (newest miss first)
+  // the same, for 🔍 Spot and 🧪 Prove it together: [{ id, kind }] — one entry per lesson, newest miss first
+  SD.pyIdeasToFix = (days = 7, max = 3) => {
+    const rate = SD.store.get('py-rate', {}), since = Date.now() - days * 86400000, last = {};
+    SD.store.get('py-log', []).forEach(([t, k, v]) => {
+      const m = /^(spot|proveit):(.+)$/.exec(k);
+      if (v === 0 && t >= since && m && rate[k] === 0) last[m[2]] = last[m[2]] && last[m[2]].t > t ? last[m[2]] : { t, kind: m[1] };
+    });
+    const ok = (id, kind) => (SD.pyExplainWrong || {})[id] && (SD.pyExplainRight || {})[id] && (kind === 'spot' || (SD.pyExplainProve || {})[id]);
+    return Object.entries(last).filter(([id, x]) => ok(id, x.kind)).sort((a, b) => b[1].t - a[1].t).slice(0, max).map(([id, x]) => ({ id, kind: x.kind }));
+  };
   SD.pySpotToFix = (days = 7, max = 3) => {
     const rate = SD.store.get('py-rate', {}), since = Date.now() - days * 86400000, last = {};
     SD.store.get('py-log', []).forEach(([t, k, v]) => { if (v === 0 && t >= since && /^spot:/.test(k)) last[k.slice(5)] = t; });
@@ -298,7 +506,7 @@
       h('p', { html: x.a }), h('p', { class: 'py-rem-hi', lang: 'hi', html: '🇮🇳 ' + x.hi }),
       wrong ? h('div', { class: 'py-ex-wrong' }, h('div', { class: 'r-label' }, '⚠️ A common wrong answer'),
         h('p', null, '❌ “', h('span', { html: wrong[0] }), '”'), h('p', { html: '<b>Why it is wrong:</b> ' + wrong[1] }), h('p', { class: 'py-rem-hi', lang: 'hi', html: '🇮🇳 ' + wrong[2] }),
-        prove ? [h('div', { class: 'mini-title', style: { marginTop: '8px' } }, '🧪 Prove it — press ▶ Run'), SD.pyCode(prove[0], 'py', prove[1])] : null) : null);
+        prove ? [h('div', { class: 'mini-title', style: { marginTop: '8px' } }, '🧪 Prove it — press ▶ Run'), SD.pyCode(prove[0], 'py', prove[1]), SD.pyChallengeBox ? SD.pyChallengeBox(L.id) : null] : null) : null);
     const check = () => {
       const text = ta.value;
       const st = SD.store.get('py-explain', {});

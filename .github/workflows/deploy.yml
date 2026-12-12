@@ -21,7 +21,12 @@ jobs:
     env:
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
     steps:
+      - name: Check for VERCEL_TOKEN
+        if: env.VERCEL_TOKEN == ''
+        run: echo "::warning::VERCEL_TOKEN secret is not set, so the deploy step is skipped. Add it under Settings > Secrets and variables > Actions."
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -38,8 +43,10 @@ jobs:
           npm run build
 
       - name: Install Vercel CLI
+        if: env.VERCEL_TOKEN != ''
         run: npm install --global vercel@latest
 
       # The site is plain static files: upload as-is (.vercelignore skips react-src/).
       - name: Deploy to production
-        run: vercel deploy --prod --yes --token="${{ secrets.VERCEL_TOKEN }}"
+        if: env.VERCEL_TOKEN != ''
+        run: vercel deploy --prod --yes --token="$VERCEL_TOKEN"

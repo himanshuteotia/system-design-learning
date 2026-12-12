@@ -41,15 +41,20 @@
   };
   // "📝 Wrong ideas to fix" — Spot-the-mistake answers you missed this week, next to the right idea
   const fixBox = () => {
-    const ids = SD.pySpotToFix ? SD.pySpotToFix() : [];
-    if (!ids.length) return null;
+    const items = SD.pyIdeasToFix ? SD.pyIdeasToFix() : [];
+    if (!items.length) return null;
+    const of = (kind) => items.filter((x) => x.kind === kind).map((x) => x.id);
+    const spot = of('spot'), prove = of('proveit');
+    const n = (k) => (k === 1 ? 'it' : `these ${k}`);
     return h('div', { class: 'card py-fixbox' },
       h('b', null, '📝 Wrong ideas to fix'), h('span', { class: 'muted small' }, ' · they fooled you in the last 7 days'),
-      h('ul', { class: 'plain-list py-revisit' }, ids.map((id) => h('li', null,
+      h('ul', { class: 'plain-list py-revisit' }, items.map(({ id, kind }) => h('li', null,
+        h('div', { class: 'muted small' }, kind === 'spot' ? '🔍 in Spot the mistake' : '🧪 in Prove it (you guessed the output wrong)'),
         h('div', { class: 'small py-fix-wrong' }, '❌ ', h('span', { html: SD.pyExplainWrong[id][0] })),
         h('div', { class: 'small' }, '✅ ', h('span', { html: SD.pyExplainRight[id] }))))),
       h('div', { class: 'recall-actions', style: { justifyContent: 'flex-start' } },
-        h('a', { class: 'btn primary', href: '#/practice/spot:' + ids.join(',') }, `🔍 Re-check ${ids.length === 1 ? 'it' : `these ${ids.length}`}`)));
+        spot.length ? h('a', { class: 'btn primary', href: '#/practice/spot:' + spot.join(',') }, `🔍 Re-check ${n(spot.length)}`) : null,
+        prove.length ? h('a', { class: 'btn ' + (spot.length ? '' : 'primary'), href: '#/practice/proveit:' + prove.join(',') }, `🧪 Guess and run ${n(prove.length)} again`) : null));
   };
   SD.pages.home = (app) => {
     const total = SD.py.length, done = SD.pyDone.count();
@@ -78,7 +83,7 @@
         ['#/play', '🐍', 'Playground', 'Write any Python and run it in the browser. No install. Starter examples to load and change.'],
         ['#/build', '🛠️', 'Guided projects', 'Build 14 real scripts step by step — one for every stage, from a week-1 bill splitter to an Excel report, a weekly chart email, a cleaned export, a pandas summary and invoices found with regex. Your code is checked automatically, even with other inputs.'],
         ['#/cheatsheet', '📄', 'Cheat sheet', 'The syntax you look up again and again, grouped by topic. Copy or print.'],
-        ['#/practice/hub', '🎯', 'Practice', '10 kinds: quiz, coding drills, 📌 rule cards, predict, spot the bug, fix the test, charts… See what each trains and get a ⭐ suggestion. Missed ones come back more.'],
+        ['#/practice/hub', '🎯', 'Practice', '14 kinds: quiz, coding drills, 📌 rule cards, 🔮 predict, 🧪 prove it, ✏️ change it, spot the bug, fix the test, charts… See what each trains and get a ⭐ suggestion. Missed ones come back more.'],
         ['#/errors', '🩺', 'Error helper', 'Paste an error message and get a simple explanation (with Hindi), the usual causes, and broken + fixed code.'],
         ['#/progress', '📈', 'My progress', 'Lessons, projects and quiz results in one place: this week’s review, a 🔥 12-week calendar, weak spots and what to do next.'],
         ['#/talk', '🧾', 'Talk about your code', 'Office English for scripts, bugs, code reviews and stand-ups: 36 sentences with Hindi, 🔊 listening and a fill-the-gap drill.'],
@@ -107,7 +112,8 @@
             h('div', { class: 'nd-stage-num' }, i + 1),
             h('div', { style: { flex: 1, minWidth: 0 } },
               h('a', { class: 'nd-stage-title', href: '#/stage/' + k }, st()[k].emoji, ' ', st()[k].name),
-              h('div', { class: 'muted small' }, st()[k].blurb, ' · ', h('b', null, st()[k].weeks))),
+              h('div', { class: 'muted small' }, st()[k].blurb, ' · ', h('b', null, st()[k].weeks)),
+              stageChips(k)),
             h('div', { class: 'nd-stage-count' }, `${d}/${all}`)),
           h('div', { class: 'iq-grid' }, ls.map(lessonCard))));
       });
@@ -116,6 +122,16 @@
     search.addEventListener('input', () => { f.text = search.value; draw(); });
     draw();
   };
+
+  // ✏️ / 🧪 results of one stage as two small links (Roadmap stage heads)
+  function stageChips(k) {
+    if (!SD.pyStagePractice) return null;
+    const P = SD.pyStagePractice(stageLessons(k));
+    if (!P.chal.length && !P.prove.length) return null;
+    return h('div', { class: 'py-stage-chips small' },
+      P.chal.length ? h('a', { class: 'tag', href: '#/practice/change' + (P.next ? ':' + P.next.id : ''), title: 'Change-it challenges solved' }, `✏️ ${P.solved}/${P.chal.length} challenges`) : null,
+      P.prove.length ? h('a', { class: 'tag', href: '#/practice/proveit' + (P.notYet.length ? ':' + P.notYet.map((l) => l.id).join(',') : ''), title: 'Prove-it snippets right' }, `🧪 ${P.right}/${P.prove.length} proved`) : null);
+  }
 
   // ================= One stage =================
   SD.pages.stage = (app, k) => {
@@ -128,6 +144,7 @@
       h('div', { class: 'lesson-head', style: { marginTop: '10px' } }, h('div', { class: 'lesson-emoji' }, S.emoji),
         h('div', null, h('h1', null, S.name), h('p', { class: 'one-line' }, S.blurb),
           h('a', { class: 'btn', href: '#/revise/' + k, style: { textDecoration: 'none', marginTop: '6px', display: 'inline-block' } }, '📝 Revision sheet + mini test'))));
+    if (SD.pyStagePracticeLine) wrap.append(SD.pyStagePracticeLine(stageLessons(k), { hindi: false }));
     const road = h('div', { class: 'road section' });
     stageLessons(k).forEach((l, n, arr) => {
       road.append(h('div', { class: 'road-stop' + (SD.pyDone.has(l.id) ? ' done' : '') },
@@ -191,6 +208,7 @@
 
     if (L.gotchas && L.gotchas.length) wrap.append(h('div', { class: 'section', id: anchor('🚩 Gotchas') }, h('div', { class: 'section-title' }, '🚩 Gotchas & common mistakes'),
       h('div', { class: 'card catch' }, h('ul', { class: 'plain-list' }, L.gotchas.map((g) => h('li', { html: g }))),
+        SD.pyWrongRightBox ? SD.pyWrongRightBox(L.id) : null,   // ❌ → ✅ a mistake as real code, next to the fix
         ...(() => { const errs = (SD.pyErrors || []).filter((x) => x.lesson === L.id); return errs.length ? [h('div', { class: 'py-errlinks' }, h('b', null, '🩺 Errors you may meet here: '), ...errs.map((x) => h('a', { class: 'tag', href: '#/errors/' + x.id }, x.e + ' ' + (x.title.length > 40 ? x.title.slice(0, 38) + '…' : x.title))))] : []; })())));
 
     (SD.pyThreeWaysFor ? SD.pyThreeWaysFor(L.id) : []).forEach((p) => wrap.append(SD.pyThreeWaysCard(p)));   // 🔁 same problem, 3 ways
@@ -205,6 +223,18 @@
       h('p', { class: 'tk-en' }, '“' + say[0] + '”'), h('p', { class: 'py-rem-hi', lang: 'hi' }, '🇮🇳 ', say[1]),
       h('p', { class: 'muted small' }, 'Read it out loud twice, then change it to describe your own script. ', h('a', { href: '#/talk' }, 'More sentences for stand-ups, bugs and reviews →'))));
     if (SD.pyExplainCard) { const ex = SD.pyExplainCard(L); if (ex) wrap.append(ex); }   // 🗣️ Explain it back (work lessons)
+    if ((SD.pyProveGuess || {})[L.id] && (SD.pyExplainProve || {})[L.id]) {   // 🧪 Prove it: this lesson's guess-the-output snippet
+      const r = SD.store.get('py-rate', {})['proveit:' + L.id];
+      wrap.append(h('div', { class: 'py-errlinks' }, h('b', null, '🧪 Prove it: '),
+        h('a', { class: 'tag', href: '#/practice/proveit:' + L.id }, 'What does this code print? Guess, then ▶ Run'),
+        h('span', { class: 'muted small' }, r === 1 ? ' ✅ right last time' : r === 0 ? ' 🔴 it fooled you last time' : ' · new')));
+    }
+    if ((SD.pyChallenge || {})[L.id]) {   // ✏️ Change it: fix this lesson's snippet yourself
+      const r = SD.store.get('py-rate', {})['chal:' + L.id];
+      wrap.append(h('div', { class: 'py-errlinks' }, h('b', null, '✏️ Change it: '),
+        h('a', { class: 'tag', href: '#/practice/change:' + L.id }, r === 1 ? 'Do it again' : 'Fix the code until it prints the target'),
+        h('span', { class: 'muted small' }, r === 1 ? ' ✅ solved' : r === 0 ? ' 🔴 tried, not solved yet' : ' · new')));
+    }
     const fixes = (SD.pyFixTests || []).filter((x) => x.lesson === L.id);
     if (fixes.length) wrap.append(h('div', { class: 'py-errlinks' }, h('b', null, '🧪 Fix the failing test: '),
       ...fixes.map((x) => h('a', { class: 'tag', href: '#/practice/fix:' + x.id }, x.title))));
@@ -338,14 +368,32 @@
 
   // ================= Practice =================
   // ☀️ Today's 5 minutes: a short mixed session. Results per day in py-daily {"2026-12-12": {right, total}}.
-  SD.pyDailyPlan = ['quiz', 'predict', 'bugs', 'spot', 'predict'];   // step 4: 🔍 spot the mistake
+  SD.pyDailyPlan = ['quiz', 'proveit', 'bugs', 'spot', 'predict'];   // step 2: 🧪 prove it (guess, then run) · step 4: 🔍 spot the mistake
   // with a 📌 rule card due in your deck (lessons marked done), the round starts with it: a quick recall warm-up.
   // The last step is 🗣️ Explain it back (one colleague question) whenever there is one to pick.
   SD.pyDailyPlanNow = (stages = Object.keys(st())) => {
     const deck = SD.pyRuleDeck ? SD.pyRuleDeck(stages) : null;
     const plan = deck && deck.mine && deck.cards.some((c) => c.due) ? ['rule', 'quiz', 'predict', 'bugs', 'quiz'] : SD.pyDailyPlan.slice();
     if (SD.pyDailyExplainPick && SD.pyDailyExplainPick(stages)) plan[plan.length - 1] = 'explain';
+    // ✏️ an unsolved Change-it challenge from a lesson you finished takes the 🐞 bug step (until you've solved them all)
+    if (SD.pyDailyChangePick && SD.pyDailyChangePick(stages) && plan.includes('bugs')) plan[plan.indexOf('bugs')] = 'change';
+    // ❌/✅ a wrong-vs-right pair from a finished lesson that you have not got right yet takes the 🔍 spot step (or 🔮 predict)
+    if (SD.pyDailyWhichPick && SD.pyDailyWhichPick(stages)) { const at = plan.includes('spot') ? plan.indexOf('spot') : plan.indexOf('predict'); if (at >= 0) plan[at] = 'which'; }   // the rule-card plan has no spot step: take predict
     return plan;
+  };
+  // ❌/✅ which pair for today: from a lesson marked done, not answered right yet; missed ones first
+  SD.pyDailyWhichPick = (stages, skip = []) => {
+    const WR = SD.pyWrongRight || {}, byId = SD.pyById(), rate = SD.store.get('py-rate', {}), done = SD.pyDone || new Set();
+    const ids = Object.keys(WR).filter((id) => byId[id] && stages.includes(byId[id].stage) && done.has(id) && rate['which:' + id] !== 1 && !skip.includes(id));
+    const missed = ids.filter((id) => rate['which:' + id] === 0), pool = missed.length ? missed : ids;
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  };
+  // ✏️ which challenge for today: unsolved, from a lesson marked done; tried-but-not-solved ones first
+  SD.pyDailyChangePick = (stages, skip = []) => {
+    const C = SD.pyChallenge || {}, byId = SD.pyById(), rate = SD.store.get('py-rate', {}), done = SD.pyDone || new Set();
+    const ids = Object.keys(C).filter((id) => byId[id] && stages.includes(byId[id].stage) && done.has(id) && rate['chal:' + id] !== 1 && !skip.includes(id));
+    const tried = ids.filter((id) => rate['chal:' + id] === 0), pool = tried.length ? tried : ids;
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
   };
   // which question to explain today: an open (or half-done) one from a lesson you finished; else one you answered (practise saying it again);
   // with no finished lesson, the first open question in lesson order
@@ -358,7 +406,7 @@
   };
   SD.pyDailyMix = (plan) => {
     const n = (k) => plan.filter((x) => x === k).length, part = (k, one, many) => (n(k) ? `${n(k)} ${n(k) === 1 ? one : many}` : null);
-    return [part('rule', 'rule card', 'rule cards'), part('quiz', 'quiz question', 'quiz questions'), part('predict', 'predict-the-output', 'predict-the-output'), part('bugs', 'bug', 'bugs'), part('spot', 'spot-the-mistake', 'spot-the-mistake'), part('explain', 'explain-it-back', 'explain-it-back')].filter(Boolean).join(', ');
+    return [part('rule', 'rule card', 'rule cards'), part('quiz', 'quiz question', 'quiz questions'), part('predict', 'predict-the-output', 'predict-the-output'), part('proveit', 'prove-it', 'prove-it'), part('bugs', 'bug', 'bugs'), part('change', 'change-it challenge', 'change-it challenges'), part('which', 'which-is-right', 'which-is-right'), part('spot', 'spot-the-mistake', 'spot-the-mistake'), part('explain', 'explain-it-back', 'explain-it-back')].filter(Boolean).join(', ');
   };
   SD.pyDailyInfo = () => {
     const d = SD.store.get('py-daily', {}), key = (t) => new Date(t).toLocaleDateString('en-CA');
@@ -376,16 +424,22 @@
     let ruleFocus = null, ruleExtra = 0;
     if (/^rules:/.test(arg || '')) { ruleFocus = arg.slice(6); arg = 'rules'; }
     let spotFocus = null; const spotSeen = [];
-    if (/^spot:/.test(arg || '')) { spotFocus = arg.slice(5).split(',').filter(Boolean); arg = 'spot'; }   // #/practice/spot:<id,id> re-checks only these   // #/practice/rules:<lesson> reviews one lesson's cards
-    let mode = ['daily', 'quiz', 'drill', 'rules', 'bugs', 'spot', 'predict', 'fix', 'listen', 'chart', 'rebuild', 'words'].includes(arg) ? arg : 'daily', last = null;
+    if (/^spot:/.test(arg || '')) { spotFocus = arg.slice(5).split(',').filter(Boolean); arg = 'spot'; }
+    let changeFocus = null;   // #/practice/change:<id> opens that challenge first
+    if (/^change:/.test(arg || '')) { changeFocus = arg.slice(7); arg = 'change'; }
+    let proveFocus = null; const proveSeen = [];
+    if (/^proveit:/.test(arg || '')) { proveFocus = arg.slice(8).split(',').filter(Boolean); arg = 'proveit'; }   // #/practice/proveit:<id,id> runs only these again   // #/practice/spot:<id,id> re-checks only these   // #/practice/rules:<lesson> reviews one lesson's cards
+    let mode = ['daily', 'quiz', 'drill', 'rules', 'bugs', 'spot', 'proveit', 'change', 'which', 'predict', 'fix', 'listen', 'chart', 'rebuild', 'words'].includes(arg) ? arg : 'daily', last = null;
     const newDaily = () => ({ plan: SD.pyDailyPlanNow([...sel]), i: 0, shown: false, keys: [], got: {} });
     let daily = newDaily();
+    // in the daily round every step ends with the same button: "Next ›", and "Finish ✓" on the last step
+    const nextLabel = (other) => (mode === 'daily' ? (daily.i + 1 < daily.plan.length ? 'Next ›' : 'Finish ✓') : other);
     const kind = () => (mode === 'daily' ? daily.plan[daily.i] : mode);
     const fresh = (it) => it.key !== last && !(mode === 'daily' && daily.keys.includes(it.key));   // no repeats inside one daily round
     const mark = (key, v) => { rate[key] = v; SD.store.set('py-rate', rate); SD.pyLogAnswer(key, v); if (mode === 'daily') daily.got[key] = v; };
     app.append(h('div', { class: 'page-head', style: { textAlign: 'center' } }, h('h1', null, '🎯 Practice'),
       h('p', { class: 'lead', style: { margin: '0 auto' } }, '☀️ Short on time? Do Today’s 5 minutes: a mix of everything below. Random questions from every lesson. Questions you miss come back more often. Coding drills practise writing real Python. 📌 Rule cards bring back each lesson’s key rule on a spaced schedule (1, 3, 7, 21, 60 days). 🐞 Spot the bug: guess the error before Python shows it. 🔮 Predict: write what the code prints. 🧪 Fix the test: change buggy code until real pytest tests pass. 🎧 Listen: hear a rule, type the missing word. 🃏 Word cards: the glossary terms as flashcards, in English and Hindi.')));
-    const modes = SD.kit.pills([['daily', '☀️ Today’s 5 minutes'], ['quiz', '🧠 Quiz questions'], ['drill', '🧑‍💻 Coding drills'], ['rules', '📌 Rule cards'], ['bugs', '🐞 Spot the bug'], ['spot', '🔍 Spot the mistake'], ['predict', '🔮 Predict the output'], ['fix', '🧪 Fix the test'], ['listen', '🎧 Listen and fill'], ['chart', '📊 Which chart?'], ['rebuild', '🧩 Rebuild a chart'], ['words', '🃏 Word cards']], mode, (v) => { mode = v; daily = newDaily(); deal(); });
+    const modes = SD.kit.pills([['daily', '☀️ Today’s 5 minutes'], ['quiz', '🧠 Quiz questions'], ['drill', '🧑‍💻 Coding drills'], ['rules', '📌 Rule cards'], ['bugs', '🐞 Spot the bug'], ['spot', '🔍 Spot the mistake'], ['proveit', '🧪 Prove it'], ['change', '✏️ Change it'], ['which', '❌/✅ Which is right?'], ['predict', '🔮 Predict the output'], ['fix', '🧪 Fix the test'], ['listen', '🎧 Listen and fill'], ['chart', '📊 Which chart?'], ['rebuild', '🧩 Rebuild a chart'], ['words', '🃏 Word cards']], mode, (v) => { mode = v; daily = newDaily(); deal(); });
     const filter = h('div', { class: 'cat-filter' });
     Object.keys(st()).forEach((k) => {
       const b = h('button', { type: 'button', 'data-cat': st()[k].color, onclick: () => { if (sel.has(k) && sel.size > 1) sel.delete(k); else sel.add(k); b.classList.toggle('off', !sel.has(k)); daily.shown = false; deal(); } }, st()[k].emoji, ' ', st()[k].name);
@@ -421,7 +475,7 @@
       const right = daily.keys.filter((k) => daily.got[k] === 1).length, total = daily.keys.length;
       const d = SD.store.get('py-daily', {}); d[new Date().toLocaleDateString('en-CA')] = { right, total }; SD.store.set('py-daily', d);
       const info = SD.pyDailyInfo();
-      const icon = { quiz: '🧠', predict: '🔮', bugs: '🐞', rule: '📌', explain: '🗣️', spot: '🔍' };
+      const icon = { quiz: '🧠', predict: '🔮', bugs: '🐞', rule: '📌', explain: '🗣️', spot: '🔍', proveit: '🧪', change: '✏️', chal: '✏️', which: '❌' };
       const byId = SD.pyById();
       box.innerHTML = '';
       box.append(h('div', { class: 'big-emoji' }, right === total ? '🏆' : '☀️'),
@@ -437,6 +491,9 @@
       if (kind() === 'rules') { rules(); return; }
       if (kind() === 'bugs') { bugs(); return; }
       if (kind() === 'spot') { spot(); return; }
+      if (kind() === 'proveit') { proveit(); return; }
+      if (kind() === 'change') { changeit(); return; }
+      if (kind() === 'which') { which(); return; }
       if (kind() === 'predict') { predict(); return; }
       if (kind() === 'fix') { fixtest(); return; }
       if (kind() === 'listen') { listen(); return; }
@@ -448,7 +505,7 @@
       if (!it) { box.append(h('p', { class: 'muted' }, 'No questions yet.')); return; }
       last = it.key;
       const head = h('div', { class: 'kind' }, st()[it.l.stage].emoji, ' ', h('a', { href: '#/learn/' + it.l.id }, it.l.title));
-      const nextBtn = h('button', { class: 'btn primary', type: 'button', onclick: deal }, 'Next question →');
+      const nextBtn = h('button', { class: 'btn primary', type: 'button', onclick: deal }, nextLabel('Next question →'));
       if (kind() === 'quiz') {
         const q = SD.pyShuffle(it.x);
         const why = h('div', { class: 'nd-q-why' });
@@ -508,12 +565,128 @@
         why.append(h('div', null, ok ? '✅ Right! ' : '❌ Not this time. ', h('b', null, `${names[ans.findIndex((a) => !a[1])]} is wrong: `), h('span', { html: w[1] })),
           h('div', { class: 'py-rem-hi', lang: 'hi', html: '🇮🇳 ' + w[2] }),
           h('div', { style: { marginTop: '12px' } },
-            h('button', { class: 'btn primary', type: 'button', onclick: deal }, mode === 'daily' ? 'Next ›' : 'Next one →'), ' ',
+            h('button', { class: 'btn primary', type: 'button', onclick: deal }, nextLabel('Next one →')), ' ',
             h('a', { class: 'btn', href: '#/learn/' + L.id + ':explain' }, '🗣️ Explain it yourself')));
       } }, h('b', null, names[k] + ': '), '“', h('span', { html: text }), '”')));
       box.append(h('div', { class: 'kind' }, st()[L.stage].emoji, ' ', h('a', { href: '#/learn/' + L.id }, L.title)),
         h('div', { class: 'prompt', html: '🔍 ' + (x ? x.q : 'Which answer is right?') }),
         h('p', { class: 'muted small' }, focus ? `Re-check ${spotSeen.length} of ${spotFocus.length} · two colleagues answer. Which one is right?` : 'Two colleagues answer. Which one is right?'), opts, why);
+    }
+    // 🧪 Prove it: a snippet from a wrong-answer note, output hidden; pick what it prints, then ▶ Run it to see
+    function proveit() {
+      box.innerHTML = '';
+      const byId = SD.pyById(), P = SD.pyExplainProve || {}, G = SD.pyProveGuess || {}, W = SD.pyExplainWrong || {};
+      const focus = mode === 'proveit' && proveFocus;
+      const items = Object.keys(G).filter((id) => P[id] && W[id] && byId[id] && (focus ? proveFocus.includes(id) && !proveSeen.includes(id) : sel.has(byId[id].stage))).map((id) => ({ id, key: 'proveit:' + id }));
+      if (focus && !items.length) {   // focused re-run finished
+        const rate = SD.store.get('py-rate', {}), ok = proveFocus.filter((id) => rate['proveit:' + id] === 1).length;
+        box.append(h('div', { class: 'big-emoji' }, ok === proveFocus.length ? '🎉' : '🧪'), h('h2', null, `Proved again: ${ok} of ${proveFocus.length} right now`),
+          h('p', { class: 'muted' }, ok === proveFocus.length ? 'You read that code right this time. Those leave your Home page.' : 'The ones you missed stay on Home. Press ▶ Run on them and read the output line by line.'),
+          h('div', { class: 'recall-actions' }, h('a', { class: 'btn primary', href: '#/' }, '🏠 Home'), h('button', { class: 'btn', type: 'button', onclick: () => { proveFocus = null; deal(); } }, '🧪 All snippets')));
+        return;
+      }
+      const p = focus ? items : items.filter(fresh);
+      if (!p.length) { if (mode === 'daily') { daily.plan[daily.i] = 'predict'; one(); return; } box.append(h('p', { class: 'muted' }, 'Nothing to prove for these stages yet.')); return; }
+      let r = Math.random() * p.reduce((a, it) => a + weight(it), 0);
+      const it = p.find((t) => (r -= weight(t)) <= 0) || p[0];
+      last = it.key; if (focus) proveSeen.push(it.id);
+      const L = byId[it.id], [code, out] = P[it.id], w = W[it.id];
+      const ans = SD.pyShuffle({ q: '', opts: [out, ...G[it.id]], a: 0 });
+      const why = h('div', { class: 'nd-q-why' });
+      const opts = h('div', { class: 'nd-q-opts' });
+      ans.opts.forEach((o, k) => opts.append(h('button', { type: 'button', class: 'nd-q-opt', onclick: () => {
+        if (opts.dataset.done) return;
+        opts.dataset.done = '1';
+        mark(it.key, k === ans.a ? 1 : 0);
+        [...opts.children].forEach((b, j) => { b.classList.toggle('right', j === ans.a); b.classList.toggle('wrong', j === k && k !== ans.a); });
+        why.innerHTML = '';
+        why.append(h('div', null, k === ans.a ? '✅ Right! ' : '❌ Not this time. ', h('b', null, 'The wrong idea: '), h('span', { html: w[0] })),
+          h('div', { style: { marginTop: '6px' }, html: w[1] }),
+          h('div', { class: 'py-rem-hi', lang: 'hi', html: '🇮🇳 ' + w[2] }),
+          h('div', { class: 'mini-title', style: { marginTop: '10px' } }, '▶ Run it and see for yourself'), SD.pyCode(code, 'py', out), SD.pyChallengeBox ? SD.pyChallengeBox(it.id) : null,
+          h('div', { style: { marginTop: '12px' } },
+            h('button', { class: 'btn primary', type: 'button', onclick: deal }, nextLabel('Next one →')), ' ',
+            h('a', { class: 'btn', href: '#/learn/' + L.id + ':explain' }, '🗣️ Explain it yourself')));
+      } }, h('pre', { class: 'py-guess-out' }, o === '' ? '(nothing is printed)' : o))));
+      box.append(h('div', { class: 'kind' }, st()[L.stage].emoji, ' ', h('a', { href: '#/learn/' + L.id }, L.title)),
+        h('div', { class: 'prompt' }, '🧪 What does this code print?'), SD.pyCode(code.replace(/[ \t]+#[^\n"']*$/gm, ''), 'py', null, { norun: true }),   // end-of-line comments give the answer away: shown after you pick
+        h('p', { class: 'muted small' }, focus ? `Again ${proveSeen.length} of ${proveFocus.length} · pick one, then run it for real.` : 'Pick one. Then run it for real.'), opts, why);
+    }
+    // ❌/✅ Which is right? Two snippets (a common mistake and its fix) in random order: pick the correct one, then see both outputs and why.
+    function which() {
+      box.innerHTML = '';
+      const byId = SD.pyById(), WR = SD.pyWrongRight || {};
+      const items = Object.keys(WR).filter((id) => byId[id] && sel.has(byId[id].stage)).map((id) => ({ id, key: 'which:' + id }));
+      const todays = mode === 'daily' ? SD.pyDailyWhichPick([...sel], daily.keys.filter(Boolean).map((k) => k.split(':')[1])) : null;
+      if (mode === 'daily' && !todays) { daily.plan[daily.i] = 'spot'; one(); return; }   // nothing left for today: the spot step instead
+      const p = items.filter(fresh);
+      if (!p.length && !todays) { box.append(h('p', { class: 'muted' }, 'No wrong-vs-right pairs for these stages yet.')); return; }
+      let r = Math.random() * p.reduce((a, it) => a + weight(it), 0);
+      const it = todays ? { id: todays, key: 'which:' + todays } : p.find((t) => (r -= weight(t)) <= 0) || p[0];
+      last = it.key;
+      const L = byId[it.id], x = WR[it.id][0];
+      const clean = (c) => c.replace(/[ \t]+#[^\n"']*$/gm, '');   // end-of-line comments give the answer away
+      const rightFirst = Math.random() < 0.5, order = rightFirst ? ['right', 'wrong'] : ['wrong', 'right'];
+      const why = h('div', { class: 'nd-q-why' });
+      const cols = h('div', { class: 'py-wr-cols py-which' });
+      const pick = (k) => {
+        if (cols.dataset.done) return;
+        cols.dataset.done = '1';
+        const ok = order[k] === 'right';
+        mark(it.key, ok ? 1 : 0);
+        [...cols.children].forEach((c, j) => { c.classList.add(order[j] === 'right' ? 'right' : 'wrong'); c.querySelector('button').disabled = true;
+          c.append(h('div', { class: 'py-wr-tag' }, order[j] === 'right' ? '✅ Right — it prints:' : /^\w+(Error|Exception)\b/.test(x.wrongOut) ? '❌ Wrong — Python stops with:' : '❌ Wrong — it prints:'), h('pre', { class: 'py-wr-out' }, order[j] === 'right' ? x.rightOut : x.wrongOut)); });
+        why.innerHTML = '';
+        why.append(h('div', null, ok ? '✅ Yes! ' : '❌ Not this time. ', h('span', { html: x.en })),
+          h('div', { class: 'py-rem-hi', lang: 'hi', html: '🇮🇳 ' + x.hi }),
+          h('div', { style: { marginTop: '12px' } },
+            h('button', { class: 'btn primary', type: 'button', onclick: deal }, nextLabel('Next pair →')), ' ',
+            h('a', { class: 'btn', href: '#/learn/' + L.id }, '📗 Open the lesson')));
+      };
+      order.forEach((side, k) => cols.append(h('div', { class: 'py-which-opt' },
+        h('div', { class: 'mini-title' }, k ? 'B' : 'A'),
+        SD.pyCode(clean(side === 'right' ? x.right : x.wrongShow || x.wrong), 'py', null, { norun: true }),
+        h('button', { class: 'btn', type: 'button', onclick: () => pick(k) }, `This one is right (${k ? 'B' : 'A'})`))));
+      box.append(h('div', { class: 'kind' }, st()[L.stage].emoji, ' ', h('a', { href: '#/learn/' + L.id }, L.title)),
+        h('div', { class: 'prompt' }, '❌/✅ One of these has a common mistake. Which one is right?'),
+        h('p', { class: 'muted small' }, 'Read both carefully. Think about what each one prints.'), cols, why);
+    }
+    // ✏️ Change it: one challenge at a time — edit the code until it prints the target. Unsolved ones first.
+    // 📋 every challenge, grouped by stage, with your status: pick one yourself
+    function changeList(all, current) {
+      const byId = SD.pyById(), rate = SD.store.get('py-rate', {});
+      const st0 = (id) => rate['chal:' + id];
+      const done = all.filter((id) => st0(id) === 1).length;
+      const groups = Object.keys(st()).map((k) => [k, SD.py.filter((l) => l.stage === k && all.includes(l.id))]).filter(([, ls]) => ls.length);
+      return h('details', { class: 'py-chal-list' },
+        h('summary', null, `📋 All ${all.length} challenges · ${done} solved — pick one yourself`),
+        h('p', { class: 'muted small' }, '✅ solved · 🔴 tried, not solved yet · ⚪ new. ', h('span', { lang: 'hi' }, '🇮🇳 कोई भी challenge खुद चुनिए।')),
+        ...groups.map(([k, ls]) => h('div', { class: 'py-chal-group' },
+          h('div', { class: 'mini-title' }, `${st()[k].emoji} ${st()[k].name} · ${ls.filter((l) => st0(l.id) === 1).length}/${ls.length}`),
+          h('div', { class: 'py-errlinks' }, ...ls.map((l) => h('a', { class: 'tag' + (l.id === current ? ' on' : ''), href: '#/practice/change:' + l.id, 'aria-current': l.id === current ? 'true' : null,
+            title: st0(l.id) === 1 ? 'solved' : st0(l.id) === 0 ? 'tried, not solved yet' : 'new' },
+            (st0(l.id) === 1 ? '✅ ' : st0(l.id) === 0 ? '🔴 ' : '⚪ ') + l.title.split(':')[0]))))));
+    }
+    function changeit() {
+      box.innerHTML = '';
+      const byId = SD.pyById(), C = SD.pyChallenge || {}, rate = SD.store.get('py-rate', {});
+      const all = Object.keys(C).filter((id) => byId[id] && sel.has(byId[id].stage));
+      const inDaily = mode === 'daily', todays = inDaily ? SD.pyDailyChangePick([...sel], daily.keys.filter(Boolean).map((k) => k.split(':')[1])) : null;
+      if (inDaily && !todays) { daily.plan[daily.i] = 'bugs'; one(); return; }   // nothing left to change today: the bug step instead
+      if (!all.length) { box.append(h('p', { class: 'muted' }, 'No challenges for these stages yet.')); return; }
+      const open = all.filter((id) => rate['chal:' + id] !== 1), pool = (open.length ? open : all).filter((id) => 'chal:' + id !== last);
+      const focus = !inDaily && changeFocus && all.includes(changeFocus) ? changeFocus : null; changeFocus = null;
+      const id = todays || focus || (pool.length ? pool : all)[Math.floor(Math.random() * (pool.length || all.length))];
+      last = 'chal:' + id;
+      const L = byId[id], solved = all.length - open.length;
+      const next = h('div', { class: 'recall-actions', style: { justifyContent: 'flex-start' } },
+        inDaily ? null : h('button', { class: 'btn', type: 'button', onclick: deal }, open.length > 1 || !open.length ? 'Another challenge ↻' : 'Skip ↻'));
+      box.append(h('div', { class: 'kind' }, st()[L.stage].emoji, ' ', h('a', { href: '#/learn/' + L.id }, L.title)),
+        h('p', { class: 'muted small' }, inDaily ? '✏️ Change it: you finished this lesson — now fix the code yourself. Stuck? Use 💭 Hint, or Skip ›.' : open.length ? `✏️ ${solved} of ${all.length} solved · change the code until it prints the target.` : `🎉 All ${all.length} solved. Practise any of them again.`),
+        SD.pyChallengeBox(id, { onDone: (ok) => { if (inDaily && daily.got[last] !== 1) daily.got[last] = ok ? 1 : 0;
+          if (ok && !next.querySelector('.primary')) next.prepend(h('button', { class: 'btn primary', type: 'button', onclick: deal }, nextLabel('Next challenge →'))); } }),
+        next,
+        inDaily ? null : changeList(all, id));
     }
     function bugs() {
       box.innerHTML = '';
@@ -539,7 +712,7 @@
           h('div', { class: 'py-rem-hi', html: '🇮🇳 ' + x.hi }),
           h('div', { class: 'mini-title', style: { marginTop: '10px' } }, 'What Python really says (last line)'), real,
           h('div', { class: 'mini-title' }, '✅ The fix'), SD.pyCode(x.fix, 'py'),
-          h('div', { style: { marginTop: '12px' } }, h('button', { class: 'btn primary', type: 'button', onclick: deal }, 'Next bug →'), ' ', h('a', { class: 'btn', href: '#/errors/' + x.id }, '🩺 More about this error')));
+          h('div', { style: { marginTop: '12px' } }, h('button', { class: 'btn primary', type: 'button', onclick: deal }, nextLabel('Next bug →')), ' ', h('a', { class: 'btn', href: '#/errors/' + x.id }, '🩺 More about this error')));
         const res = await SD.pyRun(x.bad);
         real.textContent = SD.pyErrLine(res.out) || res.out;
       } })));
@@ -564,7 +737,7 @@
         after.append(h('p', null, cmp.exact ? '✅ Exactly right!' : `${cmp.right} of ${cmp.total} line${cmp.total === 1 ? '' : 's'} right. Look at the ❌ lines — quotes, spaces and brackets count.`),
           SD.pyPredictTable(cmp),
           h('div', { class: 'recall-actions' }, cmp.exact
-            ? h('button', { class: 'btn primary', type: 'button', onclick: () => grade(1) }, 'Next →')
+            ? h('button', { class: 'btn primary', type: 'button', onclick: () => grade(1) }, nextLabel('Next →'))
             : [h('button', { class: 'btn big bad', type: 'button', onclick: () => grade(0) }, '😅 I missed it'), h('button', { class: 'btn big good', type: 'button', onclick: () => grade(1) }, '😎 Close enough')]),
           it.why ? h('p', { class: 'py-pred-why', html: '💡 ' + it.why }) : null,
           it.why && (SD.pyPredictWhyHi || {})[it.h] ? h('p', { class: 'py-rem-hi', html: '🇮🇳 ' + SD.pyPredictWhyHi[it.h] }) : null,
@@ -690,7 +863,7 @@
         const first = daily.got[key] == null;
         daily.got[key] = hit >= Math.max(1, total - 1) ? 1 : 0;
         if (first) SD.pyLogAnswer(key, daily.got[key]);
-        if (!next.firstChild) next.append(h('button', { class: 'btn primary', type: 'button', onclick: () => { last = key; deal(); } }, daily.i + 1 < daily.plan.length ? 'Next ›' : 'Finish ✓'));
+        if (!next.firstChild) next.append(h('button', { class: 'btn primary', type: 'button', onclick: () => { last = key; deal(); } }, nextLabel('Next ›')));
       } });
       box.append(h('div', { class: 'muted small' }, it.state === 'part' ? `🗣️ You covered ${it.hit} of ${it.total} key ideas last time. Try to say all of them.` : it.state === 'full' ? '🗣️ You answered this before. Can you say it again without looking?' : '🗣️ Explain it back: answer like you are talking to a colleague.'),
         h('div', { class: 'kind' }, st()[L.stage].emoji, ' ', h('a', { href: '#/learn/' + L.id }, L.title)), card, next);

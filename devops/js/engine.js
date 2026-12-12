@@ -26,6 +26,7 @@
     data: { name: 'Storage, data & messaging', e: '🗄️', color: 'data', why: 'Where state lives: files, databases, queues, and secrets.' },
     deploy: { name: 'Deploying code (CI/CD)', e: '🚀', color: 'ship', why: 'The DevOps core: pipelines, safe releases and Infrastructure as Code.' },
     operate: { name: 'Operate & optimise', e: '🔭', color: 'ops', why: 'Keep it running, secure and affordable once it is live.' },
+    ai: { name: 'AI on Azure: Microsoft Foundry', e: '🏭', color: 'ai', why: 'Use AI models and build agents on Azure — with the same identity, networking and cost rules as everything else.' },
     project: { name: 'Capstone project', e: '🏁', color: 'safety', why: 'Put it all together: one app, end to end, the way a real team ships it.' },
   };
 
@@ -63,6 +64,7 @@
       let main = cm ? cm[1] : line;
       const tail = cm ? `<span class="tok-c">${cm[2]}</span>` : '';
       if (lang === 'bash') main = main.replace(/^(\s*)(az|kubectl|docker|git|brew|curl|terraform|npm|func|winget|bicep|sudo)\b/, '$1<span class="tok-k">$2</span>');
+      if (lang === 'python') main = main.replace(/\b(from|import|def|return|for|in|if|else|print|with|as|class)\b/g, '<span class="tok-k">$1</span>');
       if (lang === 'yaml') main = main.replace(/^(\s*-?\s*)([\w.\-]+)(:)/, '$1<span class="tok-k">$2</span>$3');
       if (lang === 'bicep') main = main.replace(/\b(param|var|resource|module|output|existing|targetScope)\b/g, '<span class="tok-k">$1</span>');
       if (lang === 'docker') main = main.replace(/^(FROM|RUN|COPY|WORKDIR|ENV|USER|EXPOSE|CMD|ENTRYPOINT|HEALTHCHECK|ARG)\b/, '<span class="tok-k">$1</span>');

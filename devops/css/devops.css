@@ -1,6 +1,7 @@
 /* DevOps section — builds on ../css/style.css tokens and ../interview/css/interview.css pieces */
 [data-cat="ship"] { --c: #0ea5e9; }
 [data-cat="ops"] { --c: #14b8a6; }
+[data-cat="ai"] { --c: #8b5cf6; }
 
 :root {
   --code-bg: #111628;

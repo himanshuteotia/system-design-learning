@@ -8,8 +8,8 @@
       ['▶️', 'Run', 'Press ▶ Run on every example. Then ✏️ Edit one thing and run it again.'],
       ['🎮', 'Play', 'Use the playground until you can predict what it will show.'],
       ['🧑‍💻', 'Exercise', 'Do the exercises in your own editor before you open the solution.'],
-      ['🧠', 'Check', 'Take the quiz. Score 100% and the lesson is marked done.'],
-      ['🔁', 'Review', 'Next day: 5 minutes of 🎯 Practice → 📌 Rule cards before the new lesson.'],
+      ['🧠', 'Check', 'Take the quiz. Score 100% and the lesson is marked done. Then use the links under it: 🧪 Prove it (guess, then run) and ✏️ Change it (fix the code yourself).'],
+      ['🔁', 'Review', 'Next day, before the new lesson: <a href="#/practice/daily">☀️ Today’s 5 minutes</a>. It mixes a quiz, 🧪 prove it, a bug or ✏️ change it, and brings back what you missed.'],
     ],
     lab: [
       'Install <b>Python 3.12+</b> from python.org (Windows: tick “Add python.exe to PATH”). Check with <code>python3 --version</code>.',
@@ -60,13 +60,14 @@
     const checks = SD.store.get('py-plan', {});
     app.append(h('div', { class: 'page-head' }, h('h1', null, '🧭 How to learn Python here'), h('p', { class: 'lead' }, P.intro)));
     app.append(section('🔁 The learning loop (every lesson)', h('div', { class: 'nd-loop' }, P.loop.map(([e, t, d], i) =>
-      h('div', { class: 'card nd-loop-step' }, h('div', { class: 'nd-loop-n' }, i + 1), h('div', { class: 'big-emoji' }, e), h('b', null, t), h('p', { class: 'small muted' }, d))))));
+      h('div', { class: 'card nd-loop-step' }, h('div', { class: 'nd-loop-n' }, i + 1), h('div', { class: 'big-emoji' }, e), h('b', null, t), h('p', { class: 'small muted', html: d }))))));
     app.append(section('🛠️ Set up (day 1)', h('div', { class: 'card' }, h('ol', { class: 'plain-list nd-ol' }, P.lab.map((x) => h('li', { html: x }))))));
     // a guided project says which stage it fits (else: the stage of the latest lesson it lists)
     const order = Object.keys(st);
     const stageOf = (b) => b.stage || order[Math.max(...b.lessons.map((id) => order.indexOf((SD.pyById()[id] || {}).stage)))];
     const guidedFor = (k) => (SD.pyBuilds || []).filter((b) => stageOf(b) === k);
     const buildDone = (b) => Object.keys(SD.store.get('py-build-done', {})[b.id] || {}).length;
+    const practiceLine = (ls) => (SD.pyStagePracticeLine ? SD.pyStagePracticeLine(ls) : null);   // 🎯 ✏️ challenges + 🧪 prove it for this stage
     const weeks = h('div', { class: 'nd-weeks' });
     Object.keys(st).forEach((k) => {
       const S = st[k], G = P.stages[k] || {}, ls = SD.pyStageLessons(k);
@@ -77,10 +78,11 @@
         h('div', { class: 'nd-week-goal', html: '🎯 ' + (G.goal || S.blurb) }),
         ls.length ? h('div', { class: 'chain-strip' }, ls.map((l) => h('a', { class: 'chain-chip' + (SD.pyDone.has(l.id) ? ' is-done' : ''), href: '#/learn/' + l.id }, l.e, ' ', l.title.split(/[:—(]/)[0].trim()))) : null,
         G.build ? h('div', { class: 'nd-week-build', html: '🔨 <b>Build:</b> ' + G.build }) : null,
-        guidedFor(k).length ? h('div', { class: 'nd-week-build' }, '🛠️ ', h('b', null, 'Guided project: '), ...guidedFor(k).flatMap((b, i) => [i ? ' · ' : '', h('a', { href: '#/build/' + b.id }, b.e, ' ', b.title), h('span', { class: 'muted small' }, ` (${buildDone(b)}/${b.steps.length})`)])) : null);
+        guidedFor(k).length ? h('div', { class: 'nd-week-build' }, '🛠️ ', h('b', null, 'Guided project: '), ...guidedFor(k).flatMap((b, i) => [i ? ' · ' : '', h('a', { href: '#/build/' + b.id }, b.e, ' ', b.title), h('span', { class: 'muted small' }, ` (${buildDone(b)}/${b.steps.length})`)])) : null,
+        practiceLine(ls));
       weeks.append(card);
     });
-    app.append(section('🗓️ Week by week (tick each stage when you finish its project)', weeks));
+    app.append(section('🗓️ Week by week (tick each stage when you finish its project and its ✏️ challenges)', weeks));
     if (SD.pyBuilds) app.append(section('🛠️ Guided projects (your code is checked for you)', h('div', { class: 'grid grid-2' }, SD.pyBuildsInOrder().map((b) =>
       h('a', { class: 'card road-card', href: '#/build/' + b.id }, h('h3', null, b.e, ' ', b.title), h('p', { class: 'small muted' }, `${st[stageOf(b)].weeks} · ${buildDone(b)} of ${b.steps.length} steps done`), h('div', { class: 'kw' }, b.skills.map((x) => h('span', { class: 'kw-chip' }, x))))))));
     app.append(section('🏗️ Then build your own (no checks — that is the point)', h('div', { class: 'grid grid-2' }, P.projects.map(([t, d, skills]) =>

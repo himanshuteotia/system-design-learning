@@ -192,6 +192,13 @@
     "The 'false' trap": 'हर non-empty string True है — <code>"false"</code> भी। इसकी जगह text को compare करें।',
     'Splitting a command safely': '<code>shlex.split</code> "quoted words" को shell की तरह साथ रखता है। साधारण <code>.split()</code> हर space पर तोड़ता है और quote का निशान भी रख लेता है।',
     'Headers that were never set': 'Missing header <code>None</code> देता है। Header names में छोटे/बड़े अक्षर से फ़र्क नहीं पड़ता। सिर्फ़ text वाला message multipart नहीं होता।',
+    "A setter that says no": "<code>p.aed = 25</code> साधारण assignment जैसा दिखता है, पर यह <b>setter</b> चलाता है। <code>-5</code> save होने से <b>पहले</b> ही fail हो जाता है, इसलिए पुराना 25 बचा रहता है।",
+    "Two decorators: which wraps first?": "function के <b>सबसे पास</b> वाला decorator पहले wrap करता है: <code>square(round_(title))</code>। इसलिए सबसे ऊपर वाला <b>बाहरी</b> परत है।",
+    "Hints are notes, not checks": "Python hints को <b>रखता</b> है, पर चलाते समय <b>जाँचता नहीं</b>। ints का tuple भी चलता है और int 3 देता है। mypy जैसे tools hints पढ़कर चलाने से <b>पहले</b> चेतावनी देते हैं।",
+    "What is __name__ after an import?": "जब file <b>import</b> होती है, उसका <code>__name__</code> module का नाम होता है, <code>\"__main__\"</code> नहीं। इसलिए <code>if __name__ == \"__main__\":</code> वाला code नहीं चलता।",
+    "Is 1.10 newer than 1.9?": "Text <b>अक्षर-दर-अक्षर</b> compare होता है: <code>\"1.1…\"</code> पहले आता है <code>\"1.9…\"</code> से, इसलिए text के हिसाब से 1.10 पुराना लगता है। version को <b>numbers</b> की तरह compare कीजिए।",
+    "print() with sep and end": "<code>print</code> items के बीच <b>space</b> रखता है (<code>sep=</code> से बदलें) और आख़िर में <b>नई line</b> (<code>end=</code> से बदलें)। <code>end=\" | \"</code> से अगला print <b>उसी</b> line पर चलता है।",
+    "Remove duplicates, keep the order": "<b>set</b> duplicates हटाता है पर उसका <b>कोई क्रम नहीं</b> — गिनती के लिए ठीक। <b>dict</b> जोड़ने का क्रम रखता है, इसलिए <code>dict.fromkeys(names)</code> duplicates हटाता है <b>और</b> पहले वाला क्रम भी रखता है।",
   };
   // Hindi for the 🧪 Fix-the-test tasks (SD.pyFixTests): [task, hint], keyed by task id
   SD.pyFixHi = {
