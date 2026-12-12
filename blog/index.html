@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blog · Quiet to Confident</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/blog.css">
+  <script>
+    try { const t = JSON.parse(localStorage.getItem('sd-theme')); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <div id="read-bar"><i></i></div>
+  <header class="topbar">
+    <a href="#/" class="logo">✍️ <span>Blog</span></a>
+    <nav id="nav">
+      <a href="#/" data-r="home">📰 All posts</a>
+      <a href="#/post/speak-up" data-r="post">🗣️ Quiet to Confident</a>
+      <a href="#/practice" data-r="practice">🏋️ Daily practice</a>
+      <a href="../english/index.html">🗣️ English course</a>
+      <a href="../index.html">← System design</a>
+    </nav>
+    <div class="top-right">
+      <a href="#/practice" id="blog-pill" class="pill" title="Practice days logged"></a>
+      <button id="theme-btn" class="icon-btn" type="button" title="Switch light / dark">🌓</button>
+    </div>
+  </header>
+
+  <main id="app"></main>
+
+  <!-- shared with the notes site -->
+  <script src="../js/core.js"></script>
+  <!-- blog: engine, widgets, posts -->
+  <script src="js/blog-engine.js"></script>
+  <script src="js/blog-widgets.js"></script>
+  <script src="js/blog-widgets-2.js"></script>
+  <script src="js/post-speak-up.js"></script>
+  <script src="js/blog-pages.js"></script>
+</body>
+</html>

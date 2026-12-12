@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>English, Simply</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/en.css">
+  <!-- installable app + offline (sw.js) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="English">
+  <script>
+    try { const t = JSON.parse(localStorage.getItem('sd-theme')); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#/" class="logo">🗣️ <span>English, Simply</span></a>
+    <nav id="nav">
+      <a href="#/" data-r="home">🏠 Today</a>
+      <a href="#/daily" data-r="daily">▶️ Daily 10</a>
+      <a href="#/path" data-r="path">🧭 Lessons</a>
+      <a href="#/path/office" data-r="office">🏢 Office</a>
+      <a href="#/cards" data-r="cards">🧠 Cards</a>
+      <a href="#/mistakes" data-r="mistakes">📓 Mistakes</a>
+      <a href="#/menu" data-r="menu">🧰 All tools</a>
+    </nav>
+    <div class="top-right">
+      <a href="#/review" id="en-due" class="pill due-pill" title="Flashcards due for review"></a>
+      <a href="#/stats" id="en-pill" class="pill" title="Day streak · XP today / daily goal"></a>
+      <button id="en-settings-btn" class="icon-btn" type="button" title="Voice & goal settings">⚙️</button>
+      <button id="theme-btn" class="icon-btn" type="button" title="Switch light / dark">🌓</button>
+    </div>
+  </header>
+
+  <main id="app"></main>
+
+  <!-- shared with the notes site -->
+  <script src="../js/core.js"></script>
+  <!-- english section: engine + widgets -->
+  <script src="js/en-engine.js"></script>
+  <script src="js/en-grammar-data.js"></script>
+  <script src="js/en-widgets-a.js"></script>
+  <script src="js/en-widgets-b.js"></script>
+  <script src="js/en-widgets-c.js"></script>
+  <script src="js/en-widgets-office.js"></script>
+  <script src="js/en-tense-lab.js"></script>
+  <script src="js/en-tense-hindi.js"></script>
+  <script src="js/en-sounds-hindi.js"></script>
+  <script src="js/en-illus-a.js"></script>
+  <script src="js/en-illus-b.js"></script>
+  <script src="js/en-illus-c.js"></script>
+  <!-- data -->
+  <script src="js/en-vocab-1.js"></script>
+  <script src="js/en-vocab-2.js"></script>
+  <script src="js/en-vocab-life.js"></script>
+  <script src="js/en-vocab-office.js"></script>
+  <script src="js/en-vocab-upgrade.js"></script>
+  <script src="js/en-vocab-career.js"></script>
+  <script src="js/en-vocab-project.js"></script>
+  <script src="js/en-vocab-dev.js"></script>
+  <script src="js/en-vocab-devops.js"></script>
+  <script src="js/en-vocab-core.js"></script>
+  <script src="js/en-hindi.js"></script>
+  <script src="js/en-wordlab.js"></script>
+  <script src="js/en-words-extra.js"></script>
+  <script src="js/en-phrases.js"></script>
+  <script src="js/en-sayit-data.js"></script>
+  <script src="js/en-roleplay-data.js"></script>
+  <script src="js/en-office-data.js"></script>
+  <script src="js/en-office-data-2.js"></script>
+  <script src="js/en-check-hi.js"></script>
+  <script src="js/en-office-dialogues.js"></script>
+  <script src="js/en-behave-data.js"></script>
+  <script src="js/en-behave-data-2.js"></script>
+  <!-- lessons, in module order -->
+  <script src="js/l-start.js"></script>
+  <script src="js/l-sounds.js"></script>
+  <script src="js/l-core.js"></script>
+  <script src="js/l-tense.js"></script>
+  <script src="js/l-tense-2.js"></script>
+  <script src="js/l-vocab.js"></script>
+  <script src="js/l-speak.js"></script>
+  <script src="js/l-write.js"></script>
+  <script src="js/l-office-1.js"></script>
+  <script src="js/l-office-2.js"></script>
+  <script src="js/l-office-3.js"></script>
+  <script src="js/l-fix.js"></script>
+  <script src="js/l-illus.js"></script>
+  <script src="js/en-simple.js"></script>
+  <script src="js/en-path.js"></script>
+  <!-- pages -->
+  <script src="js/en-games.js"></script>
+  <script src="js/en-pages.js"></script>
+  <script src="js/en-pages-2.js"></script>
+  <script src="js/en-guide.js"></script>
+  <script src="js/en-memory.js"></script>
+  <script src="js/en-daily.js"></script>
+  <script src="js/en-notebook.js"></script>
+  <script src="js/en-menu.js"></script>
+  <script src="js/en-lookup.js"></script>
+  <script src="js/en-short.js"></script>
+  <script src="js/en-find.js"></script>
+  <script src="js/en-explain.js"></script>
+  <script src="js/en-mywork.js"></script>
+  <script src="js/en-standup.js"></script>
+  <script src="js/en-reply.js"></script>
+  <script src="js/en-hear.js"></script>
+  <script src="js/en-speak1.js"></script>
+  <script src="js/en-coach.js"></script>
+  <script src="js/en-sayit.js"></script>
+  <script src="js/en-listen.js"></script>
+  <script src="js/en-roleplay.js"></script>
+  <script src="js/en-office-tools.js"></script>
+  <script src="js/en-behave.js"></script>
+  <script src="js/en-behave-learn.js"></script>
+  <script>
+    // works offline and opens instantly after the first visit (see sw.js)
+    // (skipped on localhost so local edits show at once; set localStorage 'sw-dev' to test it locally)
+    const swOK = 'serviceWorker' in navigator && (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || localStorage.getItem('sw-dev'));
+    if (swOK) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  </script>
+</body>
+</html>

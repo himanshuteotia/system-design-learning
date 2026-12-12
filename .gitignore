@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Vercel CLI link (project/team IDs) and local env
+.vercel/
+.env*
+
+# Claude Code local state (launch.json is kept for the dev servers)
+.claude/*
+!.claude/launch.json
+
+# OS / editor junk
+.DS_Store
+*.log

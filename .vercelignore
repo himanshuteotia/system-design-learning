@@ -1,0 +1,6 @@
+# Only the static site is deployed. The React source is built locally into react/.
+.claude
+react-src
+
+# English section dev tooling (not part of the site)
+english/tools

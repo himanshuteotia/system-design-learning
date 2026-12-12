@@ -1,0 +1,123 @@
+// "Design X" questions. Each follows the same interview steps.
+SD.iqAdd([
+  {
+    id: 'design-url-shortener', cat: 'design', level: 2,
+    q: 'Design a URL shortener (like bit.ly / TinyURL).',
+    short: 'Users send a long URL and get a short code like <code>sho.rt/aZ3kQ9</code>. Generate a <b>unique 7-character base62 code</b> (from a counter/ID generator or a hash), store <b>code → long URL</b> in a key-value store, and on visit <b>redirect (301/302)</b>. It’s <b>read-heavy (100:1)</b>, so put a <b>cache</b> in front of the database and keep the redirect path tiny and fast.',
+    analogy: { e: '🏷️', t: 'A coat check: you hand over a long coat (URL), get a tiny ticket (code). Anyone with the ticket gets the coat back instantly.' },
+    design: {
+      reqs: {
+        func: ['Create a short URL from a long URL', 'Visiting the short URL redirects to the long one', 'Optional: custom alias, expiry date, click analytics'],
+        non: ['Very low redirect latency (< 50 ms)', 'Highly available — broken links are terrible', 'Short codes must be unique and not guessable in order', 'Read-heavy: ~100 reads per write'],
+      },
+      est: { dau: 4, writes: 1, ratio: 100, size: 1, years: 5, label: '100M daily users, 1 new link each, 100 redirects per link, ~0.5 KB per row' },
+      api: [['POST /api/urls', 'body { longUrl, alias?, expiresAt? } → 201 { shortUrl }'], ['GET /{code}', '→ 302 Location: longUrl (or 404)'], ['GET /api/urls/{code}/stats', '→ { clicks, byCountry … }']],
+      data: [['urls', 'code (PK, 7 chars) · long_url · user_id · created_at · expires_at', 'Key-value lookups by code → DynamoDB/Cassandra or sharded Postgres'], ['clicks (analytics)', 'code · timestamp · country · referrer', 'Write-heavy → append to Kafka, aggregate later']],
+      hld: {
+        type: 'flow', w: 980, h: 330,
+        nodes: { u: { x: 70, y: 165, e: '👥', l: 'Users' }, lb: { x: 230, y: 165, e: '🚦', l: 'Load balancer' }, w: { x: 420, y: 80, e: '✍️', l: 'Write service' }, r: { x: 420, y: 250, e: '↪️', l: 'Redirect service' }, id: { x: 620, y: 40, e: '🔢', l: 'ID generator' }, c: { x: 620, y: 250, e: '⚡', l: 'Cache' }, db: { x: 820, y: 165, e: '🗄️', l: 'URL store' }, k: { x: 820, y: 290, e: '📬', l: 'Kafka (clicks)' } },
+        edges: [['u', 'lb'], ['lb', 'w'], ['lb', 'r'], ['w', 'id'], ['w', 'db'], ['r', 'c'], ['r', 'db'], ['r', 'k', '', true]],
+        steps: [
+          { t: '<b>Create:</b> <code>POST /api/urls</code> reaches the write service.', path: ['u', 'lb', 'w'], label: 'long URL', hl: ['w'] },
+          { t: 'It gets a unique number from the ID generator (e.g. 125,000,000,123) and converts it to base62 → <code>aZ3kQ9b</code>.', path: ['w', 'id', 'w'], label: 'id', hl: ['id'] },
+          { t: 'Saves <code>aZ3kQ9b → https://very-long…</code> and returns the short URL.', path: ['w', 'db', 'w', 'lb', 'u'], label: 'saved', hl: ['db'] },
+          { t: '<b>Visit:</b> <code>GET /aZ3kQ9b</code> → the redirect service checks the cache first (most traffic is a few hot links).', path: ['u', 'lb', 'r', 'c'], label: 'code?', hl: ['r', 'c'] },
+          { t: 'Miss → read from the store, then fill the cache.', path: ['c', 'r', 'db', 'r', 'c'], label: 'miss', hl: ['db'] },
+          { t: 'Reply <b>302 Found</b> with the long URL. Log the click to Kafka asynchronously — never slow down the redirect.', path: ['r', 'lb', 'u'], label: '302', hl: ['u', 'k'] },
+        ],
+      },
+      deep: [
+        ['How to generate the short code?', '<b>Option A — counter + base62</b>: a distributed ID generator (or ranges handed out per server, e.g. server 1 gets 1–1M) → convert to base62 (a–z, A–Z, 0–9). 62⁷ ≈ <b>3.5 trillion</b> codes. No collisions. Shuffle/obfuscate if you don’t want guessable sequences.<br><b>Option B — hash</b>: take MD5/SHA of the URL, keep 7 chars; on collision, add a salt and retry. Same URL → same code (nice), but collisions need checking.'],
+        ['301 or 302 redirect?', '<b>301 (permanent)</b>: browsers cache it — less load, but you lose click analytics. <b>302 (temporary)</b>: every click hits you — needed for analytics. Most shorteners use 302.'],
+        ['Scaling the reads', 'Cache hot codes (Redis, LRU) — a small % of links get most clicks. Add a CDN/edge for the redirect. The store is a simple key-value lookup, easy to shard by code (hash).'],
+        ['Expiry & cleanup', 'Store expires_at; check on read; a background job deletes expired rows (or use DB TTL).'],
+      ],
+      trade: ['Counter-based codes are simple and collision-free but need a reliable ID service (single point of failure → hand out ranges).', 'Hash-based codes need collision handling.', 'Strong consistency isn’t critical: a new link taking 1 s to be readable everywhere is fine.'],
+    },
+    followups: [
+      { q: 'How do you stop people from guessing other links?', a: 'Don’t expose a plain sequence: shuffle IDs with a bijective scramble, or use random codes with a collision check; add rate limits.' },
+      { q: 'How many characters do you need?', a: 'Base62: 6 chars ≈ 56 billion, 7 chars ≈ 3.5 trillion. For ~36B links over 10 years, 7 is plenty.' },
+    ],
+    keywords: ['base62', 'ID generator', 'key-value store', '302 redirect', 'read-heavy', 'cache', 'sharding by code'],
+    related: ['cache-strategies', 'consistent-hashing', 'sql-vs-nosql'],
+  },
+  {
+    id: 'design-chat-app', cat: 'design', level: 3,
+    q: 'Design a chat app like WhatsApp / Messenger.',
+    short: 'Clients keep a <b>WebSocket</b> open to a <b>chat server</b>. When Asha sends a message, the server <b>stores it</b> (wide-column DB partitioned by chat), looks up which server Ravi is connected to (a <b>presence/session store</b>), and <b>pushes</b> it there. If Ravi is offline, send a <b>push notification</b> and deliver when he reconnects. Track <b>sent / delivered / read</b> receipts.',
+    analogy: { e: '📮', t: 'Every phone holds an open phone line to the post office. The post office files each letter in the right chat folder and passes it down the receiver’s open line — or leaves a note on their door if they’re out.' },
+    design: {
+      reqs: {
+        func: ['1-to-1 and group chat', 'Online / last-seen status', 'Sent, delivered, read receipts', 'Offline users get messages later + push notification', 'Media (images/video)'],
+        non: ['Real-time: < 200 ms delivery', 'Messages never lost; ordered within a chat', 'Huge scale: 500M+ daily users, many always connected', 'High availability'],
+      },
+      est: { dau: 5, writes: 40, ratio: 1, size: 0, years: 5, label: '500M daily users × 40 messages, ~100 bytes each (media stored separately)' },
+      api: [['WebSocket /ws', 'send { chatId, clientMsgId, text } · receive { message } · ack { msgId, status }'], ['GET /chats/{id}/messages?before=…', 'history, paginated'], ['POST /media', 'upload → returns a CDN URL to send in a message']],
+      data: [['messages', 'chat_id (partition key) · msg_id (time-sortable, clustering key) · sender_id · body · created_at', 'Cassandra/HBase: write-heavy, read by chat in time order'], ['chats / members', 'chat_id · user_id · role · last_read_msg_id', 'Who is in which group'], ['sessions (in Redis)', 'user_id → chat server id, last_seen', 'Where each online user is connected']],
+      hld: {
+        type: 'flow', w: 980, h: 340,
+        nodes: { a: { x: 70, y: 90, e: '👩', l: 'Asha' }, b: { x: 70, y: 260, e: '👨', l: 'Ravi' }, s1: { x: 300, y: 90, e: '🔌', l: 'Chat server 1' }, s2: { x: 300, y: 260, e: '🔌', l: 'Chat server 2' }, sess: { x: 540, y: 170, e: '🧠', l: 'Session store' }, mq: { x: 540, y: 300, e: '📬', l: 'Message queue' }, db: { x: 780, y: 90, e: '🗄️', l: 'Message DB' }, push: { x: 780, y: 260, e: '🔔', l: 'Push service' } },
+        edges: [['a', 's1'], ['b', 's2'], ['s1', 'sess'], ['s1', 'db'], ['s1', 'mq'], ['mq', 's2'], ['mq', 'push'], ['s2', 'sess']],
+        steps: [
+          { t: 'Both phones keep a <b>WebSocket</b> open. Asha is on server 1, Ravi on server 2; the session store remembers that.', hl: ['a', 'b', 's1', 's2', 'sess'] },
+          { t: 'Asha sends “hi”. Server 1 saves it to the message DB first (so it’s never lost) and acks Asha: ✓ <b>sent</b>.', path: ['a', 's1', 'db', 's1', 'a'], label: 'hi', hl: ['db'] },
+          { t: 'Server 1 asks the session store: “where is Ravi?” → server 2.', path: ['s1', 'sess', 's1'], label: 'Ravi?', hl: ['sess'] },
+          { t: 'It routes the message through the queue / pub-sub to server 2, which pushes it down Ravi’s socket.', path: ['s1', 'mq', 's2', 'b'], label: 'hi', hl: ['b'] },
+          { t: 'Ravi’s phone acks → ✓✓ <b>delivered</b> flows back to Asha. When he opens the chat → blue ticks (<b>read</b>).', path: ['b', 's2', 'mq', 's1', 'a'], label: '✓✓', hl: ['a'] },
+          { t: 'If Ravi is offline: no session → the push service sends a notification. When he reconnects, he fetches everything after his last received msg_id.', path: ['mq', 'push'], label: '🔔', hl: ['push'] },
+        ],
+      },
+      deep: [
+        ['Why WebSockets?', 'Messages must arrive instantly in both directions. Polling would waste huge resources with hundreds of millions of connected users. Each chat server can hold ~100K+ open connections.'],
+        ['Message ordering & IDs', 'Use time-sortable IDs per chat (e.g. Snowflake IDs). The client sends a <code>clientMsgId</code> so retries don’t create duplicates (idempotency).'],
+        ['Group chats', 'Small groups: fan out the message to each member’s server. Very large groups/channels: store once and let members pull, to avoid writing millions of copies.'],
+        ['Storage choice', 'Write-heavy, append-only, read by chat + time → wide-column DB partitioned by chat_id. Old messages can move to cheaper storage. Media goes to object storage + CDN.'],
+        ['Presence (online status)', 'Clients send heartbeats every ~30 s; the session store keeps last_seen with a TTL. Broadcast status changes only to contacts who are viewing.'],
+      ],
+      trade: ['Storing messages on the server enables multi-device and history; WhatsApp-style end-to-end encryption means the server only stores ciphertext briefly.', 'Fan-out on write (fast reads) vs fan-out on read (cheap for huge groups).', 'Strict global ordering is impossible at scale — order per chat is enough.'],
+    },
+    followups: [
+      { q: 'What happens if a chat server crashes?', a: 'Clients reconnect (through the load balancer) to another server, which updates the session store; they fetch missed messages after their last ack’ed id.' },
+      { q: 'How do you support multiple devices per user?', a: 'Store sessions per device; deliver to each device and track a read pointer per device.' },
+    ],
+    keywords: ['WebSocket', 'session/presence store', 'fan-out', 'message ID (Snowflake)', 'idempotent send', 'wide-column DB', 'push notifications', 'delivery receipts'],
+    related: ['polling-websocket-sse', 'kafka-vs-rabbitmq', 'nosql-types'],
+  },
+  {
+    id: 'design-rate-limiter', cat: 'design', level: 2,
+    q: 'Design a distributed rate limiter.',
+    short: 'Put the limiter at the <b>API gateway / middleware</b>. For each request, build a key like <code>user:42:/orders</code>, run a <b>token bucket</b> (or sliding window) <b>atomically in Redis</b> (Lua script), and return <b>429</b> with <code>Retry-After</code> when empty. Rules live in config. Keep it fast (< 1 ms), and if Redis is down, <b>fail open</b> (let traffic through) for most APIs.',
+    analogy: { e: '🎢', t: 'Every theme-park gate checks the same central token counter for your wristband, so you can’t cheat by using a different gate.' },
+    design: {
+      reqs: {
+        func: ['Limit requests per user / API key / IP, per endpoint', 'Configurable rules (e.g. 100/min, burst 20)', 'Return 429 + headers when limited'],
+        non: ['Adds < 1–2 ms latency', 'Works across many gateway servers (shared counts)', 'Highly available; a limiter outage must not take the API down'],
+      },
+      est: { dau: 3, writes: 50, ratio: 1, size: 0, years: 1, label: 'Every API request = one check. Memory: ~100 bytes per active key' },
+      api: [['(internal) allow(key, rule)', '→ { allowed, remaining, resetAt }'], ['Response headers', 'X-RateLimit-Limit · X-RateLimit-Remaining · Retry-After']],
+      data: [['Redis key per client', 'rl:{user}:{endpoint} → { tokens, last_refill } with TTL', 'Atomic update with a Lua script'], ['rules (config)', 'endpoint · limit · window · burst', 'Cached in each gateway, reloaded on change']],
+      hld: {
+        type: 'flow', w: 940, h: 300,
+        nodes: { c: { x: 80, y: 150, e: '📱', l: 'Clients' }, g1: { x: 320, y: 80, e: '🚪', l: 'Gateway 1' }, g2: { x: 320, y: 220, e: '🚪', l: 'Gateway 2' }, r: { x: 580, y: 150, e: '🧮', l: 'Redis counters' }, api: { x: 840, y: 150, e: '🖥️', l: 'API servers' } },
+        edges: [['c', 'g1'], ['c', 'g2'], ['g1', 'r'], ['g2', 'r'], ['g1', 'api'], ['g2', 'api']],
+        steps: [
+          { t: 'A request from user 42 hits Gateway 1.', path: ['c', 'g1'], hl: ['g1'] },
+          { t: 'Gateway runs the token-bucket Lua script in Redis: refill by time passed, take 1 token. Atomic, so two gateways can’t both take the last token.', path: ['g1', 'r', 'g1'], label: 'take 1', hl: ['r'] },
+          { t: 'Allowed → forward to the API.', path: ['g1', 'api'], label: '✅', hl: ['api'] },
+          { t: 'Next request lands on Gateway 2 — it checks the <b>same</b> Redis key, so the count is shared.', path: ['c', 'g2', 'r', 'g2'], label: 'take 1', hl: ['g2', 'r'] },
+          { t: 'Bucket empty → <b>429 Too Many Requests</b> + Retry-After. The API servers never see it.', path: ['g2', 'c'], label: '429', bad: ['g2'] },
+        ],
+      },
+      deep: [
+        ['Which algorithm?', 'Token bucket: allows bursts, tiny state (tokens + timestamp). Sliding-window counter: smoother, still cheap. Fixed window: simplest but bursty at edges.'],
+        ['Race conditions', 'Read-then-write from two gateways can over-allow. Do the whole check in one atomic Redis operation (Lua script or INCR + EXPIRE).'],
+        ['Very high traffic', 'Shard Redis by key. Or keep a local in-memory bucket per gateway and sync to Redis periodically — slightly less exact, much faster.'],
+        ['Fail open or closed?', 'If Redis is unreachable, most APIs fail <b>open</b> (allow) to stay available; sensitive ones (login, payments) may fail <b>closed</b>.'],
+      ],
+      trade: ['Accuracy vs latency: exact global counts need a shared store; local counters are faster but approximate.', 'Where to place it: gateway (central, consistent) vs each service (flexible, duplicated).'],
+    },
+    followups: [{ q: 'How do you rate limit by IP fairly behind NAT?', a: 'Prefer API keys or user ids; for IPs use higher limits and combine with other signals.' }],
+    keywords: ['token bucket', 'Redis + Lua', 'atomic', '429 + Retry-After', 'fail open', 'API gateway'],
+    related: ['rate-limit-algorithms', 'redis-vs-memcached', 'proxy-vs-gateway'],
+  },
+]);

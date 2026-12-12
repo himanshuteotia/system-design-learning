@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Node.js, Simply</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../interview/css/interview.css">
+  <link rel="stylesheet" href="css/node.css">
+  <link rel="stylesheet" href="css/node-widgets.css">
+  <script>
+    try { const t = JSON.parse(localStorage.getItem('sd-theme')); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#/" class="logo">🟢 <span>Node.js, Simply</span></a>
+    <nav id="nav">
+      <a href="#/" data-r="home">🗺️ Roadmap</a>
+      <a href="#/plan" data-r="plan">🧭 Study plan</a>
+      <a href="#/eventloop" data-r="eventloop">🔁 Event loop</a>
+      <a href="#/lab" data-r="lab">🎮 Lab</a>
+      <a href="#/features" data-r="features">🗂️ APIs</a>
+      <a href="#/cheatsheet" data-r="cheatsheet">📄 Cheat sheet</a>
+      <a href="#/practice" data-r="practice">🎯 Practice</a>
+      <a href="#/glossary" data-r="glossary">📖 Glossary</a>
+      <a href="../index.html">← System design</a>
+    </nav>
+    <div class="top-right">
+      <a href="#/" id="nd-pill" class="pill" title="Lessons you marked as done"></a>
+      <button id="theme-btn" class="icon-btn" type="button" title="Switch light / dark">🌓</button>
+    </div>
+  </header>
+
+  <main id="app"></main>
+
+  <!-- shared with the notes site -->
+  <script src="../js/core.js"></script>
+  <script src="../js/sims-a.js"></script>
+  <!-- node.js section -->
+  <script src="js/nd-engine.js"></script>
+  <script src="js/nd-eventloop.js"></script>
+  <script src="js/nd-request.js"></script>
+  <script src="js/nd-explainer.js"></script>
+  <script src="js/nd-widgets-loop.js"></script>
+  <script src="js/nd-widgets-sys.js"></script>
+  <script src="js/l-start-js.js"></script>
+  <script src="js/l-async-1.js"></script>
+  <script src="js/l-async-2.js"></script>
+  <script src="js/l-core.js"></script>
+  <script src="js/l-internals.js"></script>
+  <script src="js/l-web.js"></script>
+  <script src="js/l-quality.js"></script>
+  <script src="js/l-prod.js"></script>
+  <script src="js/nd-glossary.js"></script>
+  <script src="js/nd-plan.js"></script>
+  <script src="js/nd-features.js"></script>
+  <script src="js/nd-cheats.js"></script>
+  <script src="js/nd-pages.js"></script>
+</body>
+</html>

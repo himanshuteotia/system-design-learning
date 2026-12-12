@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PostgreSQL, Simply</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../interview/css/interview.css">
+  <link rel="stylesheet" href="css/pg.css">
+  <link rel="stylesheet" href="css/pg-widgets.css">
+  <script>
+    try { const t = JSON.parse(localStorage.getItem('sd-theme')); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#/" class="logo">🐘 <span>PostgreSQL, Simply</span></a>
+    <nav id="nav">
+      <a href="#/" data-r="home">🗺️ Roadmap</a>
+      <a href="#/plan" data-r="plan">🧭 Study plan</a>
+      <a href="#/features" data-r="features">🗂️ Features</a>
+      <a href="#/cheatsheet" data-r="cheatsheet">📄 Cheat sheet</a>
+      <a href="#/practice" data-r="practice">🎯 Practice</a>
+      <a href="#/glossary" data-r="glossary">📖 Glossary</a>
+      <a href="../index.html">← System design</a>
+    </nav>
+    <div class="top-right">
+      <a href="#/" id="pg-pill" class="pill" title="Lessons you marked as done"></a>
+      <button id="theme-btn" class="icon-btn" type="button" title="Switch light / dark">🌓</button>
+    </div>
+  </header>
+
+  <main id="app"></main>
+
+  <!-- shared with the notes site -->
+  <script src="../js/core.js"></script>
+  <script src="../js/sims-a.js"></script>
+  <!-- postgres section -->
+  <script src="js/pg-engine.js"></script>
+  <script src="js/pg-widgets.js"></script>
+  <script src="js/l-start-sql.js"></script>
+  <script src="js/l-adv-code.js"></script>
+  <script src="js/l-internals-perf.js"></script>
+  <script src="js/l-ops.js"></script>
+  <script src="js/l-eco.js"></script>
+  <script src="js/pg-glossary.js"></script>
+  <script src="js/pg-plan.js"></script>
+  <script src="js/pg-features.js"></script>
+  <script src="js/pg-cheats.js"></script>
+  <script src="js/pg-pages.js"></script>
+</body>
+</html>

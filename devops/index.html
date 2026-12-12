@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DevOps, Simply</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../interview/css/interview.css">
+  <link rel="stylesheet" href="css/devops.css">
+  <link rel="stylesheet" href="css/incident.css">
+  <script>
+    try { const t = JSON.parse(localStorage.getItem('sd-theme')); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#/" class="logo">⚙️ <span>DevOps, Simply</span></a>
+    <nav id="nav">
+      <a href="#/" data-r="home">🏠 Tracks</a>
+      <a href="#/azure" data-r="azure">☁️ Azure roadmap</a>
+      <a href="#/map" data-r="map">🗺️ Big picture</a>
+      <a href="#/notes" data-r="notes">📝 Notes</a>
+      <a href="#/cli" data-r="cli">⌨️ Azure CLI</a>
+      <a href="#/quiz" data-r="quiz">🧪 Quiz</a>
+      <a href="#/glossary" data-r="glossary">📖 Glossary</a>
+      <a href="../index.html">← Notes</a>
+      <a href="../interview/index.html">🎤 Interview Qs</a>
+    </nav>
+    <div class="top-right">
+      <a href="#/azure" id="dv-pill" class="pill" title="Azure lessons you marked as understood"></a>
+      <button id="theme-btn" class="icon-btn" type="button" title="Switch light / dark">🌓</button>
+    </div>
+  </header>
+
+  <main id="app"></main>
+
+  <!-- shared with the notes site -->
+  <script src="../js/core.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="../js/sims-a.js"></script>
+  <script src="../interview/js/engine.js"></script>
+  <!-- devops section -->
+  <script src="js/engine.js"></script>
+  <script src="js/az-widgets.js"></script>
+  <script src="js/az-widgets2.js"></script>
+  <script src="js/az-charts.js"></script>
+  <script src="js/az-widgets3.js"></script>
+  <script src="js/az-widgets4.js"></script>
+  <script src="js/az-bigmap.js"></script>
+  <script src="js/az-1-foundations.js"></script>
+  <script src="js/az-2-onboarding.js"></script>
+  <script src="js/az-3-compute.js"></script>
+  <script src="js/az-4-network.js"></script>
+  <script src="js/az-5-data.js"></script>
+  <script src="js/az-6-deploy.js"></script>
+  <script src="js/az-7-deploy2.js"></script>
+  <script src="js/az-8-operate.js"></script>
+  <script src="js/az-9-aks.js"></script>
+  <script src="js/az-incident-widgets.js"></script>
+  <script src="js/az-10-incident.js"></script>
+  <script src="js/az-extras.js"></script>
+  <script src="js/az-notes.js"></script>
+  <script src="js/pages.js"></script>
+</body>
+</html>

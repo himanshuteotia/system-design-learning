@@ -1,0 +1,90 @@
+// Distributed systems & reliability questions.
+SD.iqAdd([
+  {
+    id: 'rate-limit-algorithms', cat: 'distributed', level: 2,
+    q: 'What is rate limiting? Compare token bucket, leaky bucket, fixed window and sliding window.',
+    short: 'Rate limiting caps how many requests a client can make in a time window, replying <b>429 Too Many Requests</b> when over. <b>Token bucket</b>: tokens drip in, each request spends one — allows short bursts (most popular). <b>Leaky bucket</b>: requests queue and leave at a steady rate. <b>Fixed window</b>: count per minute — simple but allows 2× bursts at window edges. <b>Sliding window</b>: count over the last 60 s — accurate, a bit more memory.',
+    analogy: { e: '🎟️', t: 'Token bucket: arcade tokens that refill slowly. Leaky bucket: a funnel that drips at a fixed speed. Fixed window: “max 10 rides per hour, counter resets on the hour”.' },
+    d: { type: 'sim', id: 'rate-limiting' },
+    compare: {
+      cols: ['Token bucket', 'Leaky bucket', 'Fixed window', 'Sliding window'],
+      rows: [
+        ['Idea', 'Spend tokens; refill at rate r', 'Queue drains at rate r', 'Counter per clock window', 'Count in the last N seconds'],
+        ['Bursts', 'Allowed up to bucket size', 'Smoothed out', 'Up to 2× at edges', 'Accurate limit'],
+        ['Memory', 'Tiny (tokens + time)', 'Queue', 'Tiny (one counter)', 'Log: per request; counter: 2 windows'],
+        ['Used by', 'AWS, Stripe', 'Traffic shaping', 'Simple APIs', 'Precise APIs'],
+      ],
+    },
+    followups: [
+      { q: 'How do you rate limit across many servers?', a: 'Keep counters in a shared store like Redis with atomic INCR/Lua scripts, or use the API gateway. Accept tiny inaccuracy for speed.' },
+      { q: 'What do you limit by?', a: 'User id or API key (best), IP address (for anonymous traffic), or endpoint. Return headers like X-RateLimit-Remaining and Retry-After.' },
+    ],
+    keywords: ['429', 'token bucket', 'sliding window', 'Redis INCR', 'Retry-After', 'API gateway'],
+    related: ['proxy-vs-gateway', 'design-rate-limiter'], lesson: 'rate-limiting',
+  },
+  {
+    id: 'monolith-vs-microservices', cat: 'distributed', level: 1,
+    q: 'Monolith vs microservices — pros and cons?',
+    short: 'A <b>monolith</b> is one app deployed together — simple to build, test and debug, great for small teams. <b>Microservices</b> split the app into small services owned by separate teams, each deployed and scaled <b>independently</b> — but you pay with <b>network calls, distributed failures, data consistency and ops complexity</b>. Start monolith; split when team or scale pain is real.',
+    analogy: { e: '🏠', t: 'A monolith is one big house: easy to live in, hard to renovate one room without disturbing everyone. Microservices are a street of small houses: each can be rebuilt alone, but now you need roads, mail and plumbing between them.' },
+    compare: { cols: ['Monolith', 'Microservices'], rows: [['Deploy', 'All at once', 'Each service alone'], ['Scale', 'Whole app', 'Only the busy part'], ['Failure', 'One bug can take everything down', 'Isolated — if designed well'], ['Calls', 'In-memory function calls', 'Network (slower, can fail)'], ['Data', 'One database, easy transactions', 'DB per service, sagas, eventual consistency'], ['Best for', 'Small teams, early products', 'Large orgs, many teams, very different scaling needs']] },
+    pick: { cols: ['Monolith', 'Microservices'], items: [['A 4-person startup finding product-market fit', 0, 'Speed and simplicity win.'], ['300 engineers in 30 teams stepping on each other’s deploys', 1, 'Independent ownership and deploys.'], ['Video encoding needs 100× more CPU than the rest of the app', 1, 'Split out and scale that part alone.']] },
+    followups: [{ q: 'What do microservices need around them?', a: 'API gateway, service discovery, centralized logging/tracing, circuit breakers, CI/CD per service, and a plan for cross-service data.' }],
+    keywords: ['independent deployment', 'bounded context', 'service discovery', 'distributed tracing', 'saga'],
+    related: ['circuit-breaker', '2pc-vs-saga', 'proxy-vs-gateway'],
+  },
+  {
+    id: 'circuit-breaker', cat: 'distributed', level: 2,
+    q: 'What is the circuit breaker pattern?',
+    short: 'When a service you call keeps failing, a circuit breaker <b>stops calling it for a while</b> and fails fast (or returns a fallback), so your threads don’t pile up waiting and the sick service can recover. States: <b>Closed</b> (normal) → too many failures → <b>Open</b> (block calls) → after a timeout → <b>Half-open</b> (let a few test calls through) → success → Closed.',
+    analogy: { e: '⚡', t: 'The fuse box in your house: when there’s a short circuit it trips, so the whole house doesn’t burn. After a while you try flipping it back on.' },
+    d: {
+      type: 'flow', w: 900, h: 280,
+      nodes: { a: { x: 110, y: 140, e: '🖥️', l: 'Order service' }, cb: { x: 430, y: 140, e: '🟢', l: 'Breaker: CLOSED' }, p: { x: 770, y: 140, e: '💳', l: 'Payment service' } },
+      edges: [['a', 'cb'], ['cb', 'p']],
+      steps: [
+        { t: '<b>Closed:</b> calls pass through normally.', path: ['a', 'cb', 'p', 'cb', 'a'], label: 'ok', hl: ['cb'] },
+        { t: 'Payment service gets slow; 5 of the last 10 calls time out.', path: ['a', 'cb', 'p'], label: '⏳', bad: ['p'] },
+        { t: '<b>Open:</b> the breaker trips. New calls fail <b>instantly</b> with a fallback (“payment pending, we’ll retry”), instead of waiting 30 s each.', path: ['a', 'cb', 'a'], label: '✋ fast fail', bad: ['cb'] },
+        { t: '<b>Half-open:</b> after 30 s, let one test call through.', path: ['a', 'cb', 'p'], label: 'test', hl: ['cb'] },
+        { t: 'It works → back to <b>Closed</b>. If it fails → Open again and wait longer.', path: ['p', 'cb', 'a'], label: 'ok', hl: ['p', 'cb'] },
+      ],
+    },
+    points: ['Pairs well with <b>timeouts</b>, <b>retries with exponential backoff + jitter</b>, and <b>bulkheads</b> (separate thread pools per dependency).', 'Prevents <b>cascading failures</b>: one slow service making every caller slow too.'],
+    keywords: ['closed / open / half-open', 'fail fast', 'fallback', 'cascading failure', 'exponential backoff', 'bulkhead'],
+    related: ['monolith-vs-microservices', 'availability-nines'],
+  },
+  {
+    id: '2pc-vs-saga', cat: 'distributed', level: 3,
+    q: 'How do you handle transactions across microservices? 2PC vs Saga.',
+    short: '<b>Two-phase commit (2PC)</b>: a coordinator asks every service “can you commit?” (prepare), and only if all say yes, tells them “commit” — strongly consistent but <b>blocking and fragile</b> if the coordinator dies. A <b>Saga</b> is a chain of <b>local transactions</b>; if a step fails, earlier steps are undone with <b>compensating actions</b> (refund, release stock) — eventually consistent, but scalable. Microservices usually use sagas.',
+    analogy: { e: '✈️', t: '2PC: a wedding planner asks the venue, caterer and band “are you all free?” and only then books everyone at once. Saga: book the flight, then hotel, then car — if the car fails, cancel the hotel and the flight.' },
+    d: {
+      type: 'tabs', tabs: [
+        { name: '2PC', d: { type: 'flow', w: 860, h: 280, nodes: { c: { x: 140, y: 140, e: '🧑‍✈️', l: 'Coordinator' }, o: { x: 660, y: 50, e: '🛒', l: 'Orders' }, p: { x: 660, y: 140, e: '💳', l: 'Payments' }, i: { x: 660, y: 230, e: '📦', l: 'Inventory' } }, edges: [['c', 'o'], ['c', 'p'], ['c', 'i']], steps: [
+          { t: '<b>Phase 1 — Prepare:</b> “Can you commit?” Each service locks its rows and votes.', path: ['c', 'o', 'c', 'p', 'c', 'i', 'c'], label: 'prepare?', hl: ['o', 'p', 'i'] },
+          { t: 'All vote YES.', hl: ['c'] },
+          { t: '<b>Phase 2 — Commit:</b> “Commit!” All commit together.', path: ['c', 'o', 'c', 'p', 'c', 'i'], label: 'commit', hl: ['o', 'p', 'i'] },
+          { t: '⚠️ If the coordinator crashes between phases, everyone is stuck holding locks. That’s why 2PC is rare across services.', bad: ['c'] }] } },
+        { name: 'Saga', d: { type: 'flow', w: 860, h: 240, nodes: { o: { x: 120, y: 120, e: '🛒', l: 'Create order' }, p: { x: 430, y: 120, e: '💳', l: 'Charge card' }, i: { x: 740, y: 120, e: '📦', l: 'Reserve stock' } }, edges: [['o', 'p'], ['p', 'i']], steps: [
+          { t: 'Step 1: Orders creates order #42 (local transaction) and emits an event.', hl: ['o'] }, { t: 'Step 2: Payments charges the card.', path: ['o', 'p'], label: 'event', hl: ['p'] },
+          { t: 'Step 3: Inventory — <b>out of stock!</b> ❌', path: ['p', 'i'], label: 'event', bad: ['i'] },
+          { t: '<b>Compensate:</b> Payments refunds the card…', path: ['i', 'p'], label: 'undo', hl: ['p'] }, { t: '…and Orders marks #42 as cancelled. Everything is consistent again — eventually.', path: ['p', 'o'], label: 'undo', hl: ['o'] }] } },
+      ],
+    },
+    compare: { cols: ['2PC', 'Saga'], rows: [['Consistency', 'Strong (atomic)', 'Eventual'], ['Locks held', 'Yes, across services', 'No, only local'], ['Failure handling', 'Rollback (blocking if coordinator dies)', 'Compensating actions'], ['Scale', 'Poor', 'Good'], ['Styles', '—', 'Choreography (events) or orchestration (a coordinator service)']] },
+    keywords: ['two-phase commit', 'saga', 'compensating transaction', 'orchestration vs choreography', 'outbox pattern'],
+    related: ['acid-vs-base', 'delivery-guarantees', 'monolith-vs-microservices'],
+  },
+  {
+    id: 'availability-nines', cat: 'distributed', level: 1,
+    q: 'What does 99.99% availability mean? How do you design for high availability?',
+    short: 'Availability is the % of time the system works. <b>99.9%</b> ≈ 8.8 hours down a year, <b>99.99%</b> ≈ 53 minutes, <b>99.999%</b> ≈ 5 minutes. You get there by <b>removing single points of failure</b>: redundant servers behind load balancers, database replicas with automatic failover, multiple availability zones/regions, health checks, and graceful degradation.',
+    analogy: { e: '✈️', t: 'Planes have two engines, two pilots and backup systems — one failure must never bring it down.' },
+    d: { type: 'widget', id: 'nines' },
+    points: ['Parts in a <b>chain</b> multiply: two 99.9% parts in series → ~99.8%.', 'Parts in <b>parallel</b> (redundant copies) → availability soars: 1 − (0.001)² = 99.9999%.', 'Spread copies across <b>availability zones</b> so a power cut in one building doesn’t matter.', 'Know the terms: <b>SLA</b> (promise to customers), <b>SLO</b> (internal target), <b>SLI</b> (what you measure).'],
+    followups: [{ q: 'Active-active vs active-passive?', a: 'Active-active: all copies serve traffic (better use, harder consistency). Active-passive: a standby takes over on failure (simpler, wasted capacity, failover delay).' }],
+    keywords: ['single point of failure', 'redundancy', 'failover', 'availability zone', 'SLA / SLO / SLI', 'active-active'],
+    related: ['replication', 'circuit-breaker'],
+  },
+]);

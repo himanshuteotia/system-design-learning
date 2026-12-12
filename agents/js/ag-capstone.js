@@ -1,0 +1,18 @@
+// Capstone: build your own harness, milestone by milestone. Progress persists.
+(function (SD) {
+  'use strict';
+  SD.agCapstone = {
+    intro: 'The capstone is one piece of software: a harness of about 300 lines that you wrote, understand line by line, and would trust with a read-only tool at work. Each milestone names the lessons it needs and what “done” looks like. Tick a milestone only when every “done” line is true on your machine.',
+    milestones: [
+      { e: '🔁', title: 'The loop', lessons: ['tool-calling', 'loop-by-hand'], done: ['A ~60-line agent with two read-only tools answers a question about a folder', 'You can point at the line that decides the run is over (<code>stop_reason</code>)', 'Assistant content is appended verbatim; all results for a turn go in one user message'] },
+      { e: '📇', title: 'Tools that route well', lessons: ['tool-registry', 'tool-design'], done: ['Every tool has a Pydantic schema and a description that says when and when not', 'Bad arguments are rejected before dispatch and the model retries correctly', 'A fake third tool with an overlapping description makes routing worse — and you can show it'] },
+      { e: '🩹', title: 'Survives errors and stops on time', lessons: ['errors-as-feedback', 'stop-conditions', 'error-taxonomy'], done: ['A raising tool does not kill the run; the model sees the error text', 'A 5 MB tool output is truncated head + tail', 'All four stop conditions exist and the “one step left” nudge fires', '429 and 5xx are retried with backoff; 400 is not'] },
+      { e: '🔭', title: 'Observable and replayable', lessons: ['observability', 'run-state-machine', 'harness-metrics'], done: ['One JSONL line per event, with tokens and cost per step', 'A checkpoint after every step; Ctrl+C then <code>--resume</code> works', '<code>--replay</code> reproduces yesterday’s run with zero API calls', 'A 10-line script prints steps, tokens, cache rate and cost per task from the traces'] },
+      { e: '🚦', title: 'Gated and governed', lessons: ['permission-gate', 'policy-engine', 'hooks'], done: ['Write tools go through a rules file (allow / ask / deny) with tests', 'An approval shows the resolved arguments; a denial reaches the model as a tool_result', 'A pre-tool hook blocks secrets and paths outside the worktree, every time'] },
+      { e: '🧹', title: 'Cheap and long-running', lessons: ['cache-aware-harness', 'append-only-history', 'context-management', 'long-term-memory'], done: ['Cache reads are non-zero from step 2 and cost per run dropped measurably', 'History is append-only; a 100-step run compacts and still remembers the goal', 'A markdown memory file is read at start and appended at the end'] },
+      { e: '📦', title: 'Contained', lessons: ['prompt-injection', 'build-sandbox', 'egress-control', 'git-worktrees'], done: ['Agent-written code runs in a container with <code>--network=none</code>; all escape tests fail', 'A poisoned README cannot make the agent send a file anywhere', 'Each run gets its own worktree; bad runs are thrown away'] },
+      { e: '🧪', title: 'Measured', lessons: ['evals', 'sub-agents-testing'], done: ['The nine harness tests pass with fake tools', '15 eval cases with a pass rate you can quote, run on every prompt or description change', 'One change you believed in turned out to be a regression — and the evals caught it'] },
+      { e: '🏢', title: 'Shipped at work', lessons: ['agents-at-work', 'deploy-agent', 'cost-latency'], done: ['A read-only or draft-and-approve agent on one internal API, with the guardrails checklist complete', 'Runs through a queue with idempotency keys and a kill switch', 'Cost per completed task is on a dashboard and a human reviews every write'] },
+    ],
+  };
+})(window.SD);
