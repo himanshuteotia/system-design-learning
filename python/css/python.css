@@ -637,3 +637,36 @@ a.card.py-due + a.card.py-due { margin-top: 8px; }
 .py-which-opt > .btn { margin-top: 8px; width: 100%; }
 .py-which-opt.right { border-color: var(--good); }
 .py-which-opt.wrong { border-color: var(--bad); }
+.py-stage-table th, .py-stage-table td { padding-left: 7px; padding-right: 7px; }   /* 7 columns: fit a 560px card */
+/* 🚩 #/traps revision sheet */
+.py-trap-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.py-trap { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; break-inside: avoid; }
+.py-trap > p { margin: 6px 0; }
+.py-trap-head { font-weight: 600; }
+.py-trap-outs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
+.py-trap-outs pre.py-wr-out { margin: 2px 0 0; font-size: 0.82rem; white-space: pre-wrap; word-break: break-word; }
+.py-trap-tag { font-size: 0.78rem; font-weight: 600; }
+.py-trap-tag.bad { color: #b91c1c; } .py-trap-tag.good { color: #166534; }
+[data-theme="dark"] .py-trap-tag.bad { color: var(--bad); } [data-theme="dark"] .py-trap-tag.good { color: var(--good); }
+.py-trap details { margin-top: 4px; } .py-trap summary { cursor: pointer; font-size: 0.85rem; }
+@media print { .py-trap-list { display: block; } .py-trap { margin-bottom: 8px; } }
+/* 🚩 traps block on the revision sheet */
+.rv-traps { margin: 18px 0 8px; break-inside: avoid-page; }
+.rv-traps ul { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.rv-trap-out { font-size: 0.85em; white-space: normal; }
+.rv-trap-out code { overflow-wrap: anywhere; }
+.py-daily-remember { margin: 12px 0; text-align: left; border-left: 4px solid var(--bad); }
+.py-daily-remember code { overflow-wrap: anywhere; }
+/* 🚩 Trap of the day (Home) */
+.py-trapday { margin-top: 14px; text-align: left; border-left: 4px solid var(--accent); }
+.py-trapday-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.py-trapday-head > .btn { margin-left: auto; }
+.py-trapday .py-wr-out { overflow-wrap: anywhere; }
+.py-which-switch { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; justify-content: center; margin-bottom: 10px; }
+.py-traps-switch { display: inline-flex; align-items: center; gap: 6px; }
+.py-build-traps { margin: 10px 0 14px; }
+.py-build-traps summary { cursor: pointer; font-weight: 600; }
+.py-build-traps ul { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.py-build-ideas { margin-top: 18px; }
+.py-build-ideas ol { padding-left: 22px; display: flex; flex-direction: column; gap: 12px; }
+.py-build-try { margin-top: 6px; }

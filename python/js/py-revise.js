@@ -18,7 +18,25 @@
     const order = q.opts.map((_, i) => i);
     for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     return { L, q: q.q, opts: order.map((i) => q.opts[i]), answer: 'ABCDEF'[order.indexOf(q.a)], why: q.why };
-  });
+  }).concat(SD.pyReviseTraps(lessons, seed, 2));
+  // 🚩 trap questions: show the WRONG snippet, ask what it really prints. Options: the real output, the output
+  // people expect (the fixed version's), and one more plausible answer. Same seed → same questions.
+  const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const asOpt = (out) => '<code>' + esc(out.split('\n').join(' / ')) + '</code>';
+  SD.pyReviseTraps = (lessons, seed, n) => {
+    const all = lessons.flatMap((L) => ((SD.pyWrongRight || {})[L.id] || []).map((x) => ({ L, x })));
+    const rnd = seeded('traps:' + lessons.map((L) => L.id).join(',') + ':' + seed);
+    for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+    return all.slice(0, n).map(({ L, x }) => {
+      const isErr = /^\w+(Error|Exception)\b/.test(x.wrongOut);
+      const opts = [asOpt(x.wrongOut), asOpt(x.rightOut), isErr ? 'It runs and prints nothing' : 'It stops with an error'];
+      const order = [0, 1, 2];
+      for (let i = 2; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      return { L, trap: true, q: '🚩 What does this code really print?', code: (x.wrongShow || x.wrong).replace(/[ \t]+#[^\n"']*$/gm, ''),
+        opts: order.map((i) => opts[i]), answer: 'ABC'[order.indexOf(0)],
+        why: x.en + ' The fixed version prints ' + asOpt(x.rightOut) + '.' };
+    });
+  };
   // the shortest useful example: the first Python block of at most 12 lines
   SD.pyReviseCode = (L) => {
     const s = L.sections.find((x) => x.code && (!x.lang || x.lang === 'py') && x.code.trim().split('\n').length <= 12);
@@ -85,6 +103,16 @@
           code ? SD.pyCode(code, 'py', null, { norun: true }) : null,
           g ? h('p', { class: 'rv-gotcha', html: '⚠️ ' + g }) : null));
       });
+      // 🚩 this stage's wrong-vs-right traps, one line each: the rule and what the wrong code really prints
+      const traps = lessons.flatMap((L) => ((SD.pyWrongRight || {})[L.id] || []).map((x) => ({ L, x })));
+      if (traps.length) body.append(h('section', { class: 'rv-traps' },
+        h('h2', null, `🚩 Don't fall for these (${traps.length})`),
+        h('ul', null, traps.map(({ L, x }) => h('li', null,
+          h('span', { html: x.en }), ' ',
+          h('span', { class: 'rv-trap-out' }, '❌ ', h('code', null, x.wrongOut.split('\n')[0]), ' → ✅ ', h('code', null, x.rightOut.split('\n')[0])), ' ',
+          h('a', { href: '#/learn/' + L.id, class: 'small' }, L.e, ' lesson'),
+          opt.hi ? h('div', { class: 'py-rem-hi rv-hi', lang: 'hi', html: '🇮🇳 ' + x.hi }) : null))),
+        h('p', { class: 'no-print small' }, h('a', { href: '#/practice/which:' + k }, '❌/✅ Quiz me on these traps'), ' · ', h('a', { href: '#/traps/' + k }, '🚩 Full trap sheet with code'))));
       drawTest();
     }
     function drawTest() {
@@ -92,12 +120,13 @@
       test.innerHTML = '';
       if (!qs.length) return;
       test.append(h('div', { class: 'rv-test-head' }, h('h2', null, '✍️ Mini test'),
-        h('span', { class: 'muted small' }, `${qs.length} questions, one per lesson. Write your letters on paper first, then check.`),
+        h('span', { class: 'muted small' }, `${qs.length} questions: one per lesson, plus ${qs.filter((x) => x.trap).length} 🚩 traps. Write your letters on paper first, then check.`),
         h('button', { type: 'button', class: 'btn no-print', onclick: () => { seed++; drawTest(); } }, '🔀 Other questions')));
       qs.forEach((x, n) => {
         const ans = h('p', { class: 'rv-ans', hidden: true, html: `✅ <b>${x.answer}</b> — ${x.why || ''} <a href="#/learn/${x.L.id}">${x.L.e} lesson</a>` });
         test.append(h('div', { class: 'rv-q' },
           h('p', { html: `<b>${n + 1}.</b> ${x.q}` }),
+          x.code ? SD.pyCode(x.code, 'py', null, { norun: true }) : null,
           h('ol', { type: 'A' }, x.opts.map((o) => h('li', { html: o }))),
           h('button', { type: 'button', class: 'btn small no-print', onclick: (e) => { ans.hidden = false; e.target.remove(); } }, 'Show answer'), ans));
       });

@@ -309,6 +309,34 @@ az role assignment delete --assignee <objectId> --role Contributor \
   "AssignableScopes": ["/subscriptions/<subId>"]
 }` },
       ],
+      lab: {
+        goal: 'Read real role definitions, grant a role at the smallest sensible scope, see who did it in the activity log, and take it away again.',
+        cost: 'Free: resource groups, managed identities and role assignments cost nothing.',
+        steps: [
+          { t: 'See every role <b>you</b> hold, at every scope:', code: 'az role assignment list --assignee $(az ad signed-in-user show --query id -o tsv) --all -o table' },
+          { t: 'Look inside two built-in roles. Contributor allows <code>*</code> but lists <code>notActions</code>; a data role uses <code>dataActions</code>:', code: R`
+az role definition list --name "Contributor" --query "[0].permissions[0].{actions:actions, notActions:notActions}"
+az role definition list --name "Storage Blob Data Reader" --query "[0].permissions[0].{actions:actions, dataActions:dataActions}"` },
+          'Contributor’s <code>notActions</code> include <code>Microsoft.Authorization/*/Write</code> — that is exactly why a Contributor cannot hand out access. The data role has almost no <code>actions</code>: it is about the data, not the resource.',
+          { t: 'Create a resource group and a user-assigned <b>managed identity</b> to act as “the app”:', code: R`
+az group create -n rg-rbac-lab -l eastus2
+az identity create -g rg-rbac-lab -n id-report-app
+pid=$(az identity show -g rg-rbac-lab -n id-report-app --query principalId -o tsv)
+rg=$(az group show -n rg-rbac-lab --query id -o tsv)` },
+          { t: 'Give it <b>Reader</b> on this resource group only — not the subscription:', code: R`
+az role assignment create --assignee-object-id $pid --assignee-principal-type ServicePrincipal \
+  --role Reader --scope $rg
+az role assignment list --scope $rg -o table` },
+          { t: 'A few minutes later, ask the activity log who changed access here:', code: R`
+az monitor activity-log list -g rg-rbac-lab --offset 1h \
+  --query "[?contains(operationName.value, 'roleAssignments')].{what:operationName.localizedValue, who:caller, status:status.value}" -o table` },
+          'Your account appears as the caller. Every grant leaves a trail — in an audit, “who gave this app access?” has an answer.',
+          { t: 'Remove the assignment and check it is gone:', code: R`
+az role assignment delete --assignee $pid --role Reader --scope $rg
+az role assignment list --scope $rg -o table` },
+        ],
+        cleanup: 'az group delete -n rg-rbac-lab --yes --no-wait',
+      },
       gotchas: [
         'Giving a pipeline Owner on the subscription because Contributor “couldn’t create role assignments”. Use <i>Role Based Access Control Administrator</i> limited to the roles it needs, or have the platform team pre-create the assignments.',
         'Assigning roles to individuals. When someone changes team you hunt assignments across thirty resource groups. Use groups.',

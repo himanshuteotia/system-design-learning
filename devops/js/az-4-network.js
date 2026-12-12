@@ -64,6 +64,42 @@ az network nic list-effective-nsg -g rg-learn -n <nic-name>
 az network watcher test-ip-flow -g rg-learn --vm vm-web-01 --direction Inbound \
   --protocol TCP --local 10.10.1.4:443 --remote 198.51.100.7:50000` },
       ],
+      lab: {
+        goal: 'Build a VNet with a subnet NSG, then prove with Network Watcher that rule <b>priority</b> decides who gets in — without opening any real SSH connection.',
+        cost: 'One Standard_B1s VM for well under an hour: a few cents. The VNet, subnet and NSG are free.',
+        steps: [
+          { t: 'Create a resource group and a VNet with one subnet:', code: R`
+az group create -n rg-net-lab -l eastus2
+az network vnet create -g rg-net-lab -n vnet-lab --address-prefix 10.10.0.0/16 \
+  --subnet-name snet-app --subnet-prefixes 10.10.1.0/24` },
+          { t: 'Create an NSG with two rules: allow SSH from one “office” IP at priority 100, deny SSH from everywhere at 200. (198.51.100.7 is a documentation address — no real traffic needed.)', code: R`
+az network nsg create -g rg-net-lab -n nsg-app
+az network nsg rule create -g rg-net-lab --nsg-name nsg-app -n allow-ssh-office --priority 100 \
+  --direction Inbound --access Allow --protocol Tcp --destination-port-ranges 22 \
+  --source-address-prefixes 198.51.100.7/32
+az network nsg rule create -g rg-net-lab --nsg-name nsg-app -n deny-ssh-all --priority 200 \
+  --direction Inbound --access Deny --protocol Tcp --destination-port-ranges 22 \
+  --source-address-prefixes '*'` },
+          { t: 'Attach the NSG to the <b>subnet</b> (not the NIC), so every VM in it gets the same rules:', code: 'az network vnet subnet update -g rg-net-lab --vnet-name vnet-lab -n snet-app --network-security-group nsg-app' },
+          { t: 'Create a small VM in that subnet. <code>--nsg ""</code> stops the CLI from adding a second NSG on the NIC:', code: R`
+az vm create -g rg-net-lab -n vm-lab --image Ubuntu2204 --size Standard_B1s \
+  --vnet-name vnet-lab --subnet snet-app --nsg "" --public-ip-address "" \
+  --admin-username azureuser --generate-ssh-keys
+ip=$(az vm show -d -g rg-net-lab -n vm-lab --query privateIps -o tsv); echo $ip` },
+          { t: 'Ask Network Watcher what the NSG would do with SSH from the office IP, then from a stranger:', code: R`
+az network watcher test-ip-flow -g rg-net-lab --vm vm-lab --direction Inbound --protocol TCP \
+  --local $ip:22 --remote 198.51.100.7:50000
+az network watcher test-ip-flow -g rg-net-lab --vm vm-lab --direction Inbound --protocol TCP \
+  --local $ip:22 --remote 203.0.113.50:50000` },
+          'Read the answers: the office IP gets <b>Allow</b> by <i>allow-ssh-office</i>, the stranger gets <b>Deny</b> by <i>deny-ssh-all</i>. The first matching rule (lowest number) wins and checking stops.',
+          { t: 'Now break it on purpose — give the deny rule a <b>lower</b> number than the allow rule and test the office IP again:', code: R`
+az network nsg rule update -g rg-net-lab --nsg-name nsg-app -n deny-ssh-all --priority 90
+az network watcher test-ip-flow -g rg-net-lab --vm vm-lab --direction Inbound --protocol TCP \
+  --local $ip:22 --remote 198.51.100.7:50000` },
+          'The office is now <b>Deny</b>ed too: the deny rule at 90 matches first. This is the classic “I added an allow rule and nothing changed” bug — always check what sits <i>above</i> your rule.',
+        ],
+        cleanup: 'az group delete -n rg-net-lab --yes --no-wait\n# Azure may have created NetworkWatcherRG for the region: it is free, you can leave it',
+      },
       gotchas: [
         'Every team used <code>10.0.0.0/16</code>. Now nothing can be peered without re-addressing. Keep a central IP address plan.',
         'Adding an allow rule at priority 4000 and wondering why it doesn’t work — an earlier deny already matched. Check the effective rules.',

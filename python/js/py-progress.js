@@ -233,30 +233,35 @@
         const quiz = answers('quiz'), out = answers('out');
         const P = SD.pyStagePractice ? SD.pyStagePractice(ls) : { chal: [], prove: [], solved: 0, right: 0, notYet: [] };
         const done = ls.filter((l) => SD.pyDone.has(l.id)).length;
+        const pairs = ls.filter((l) => (SD.pyWrongRight || {})[l.id]).map((l) => l.id);   // ❌/✅ wrong-vs-right pairs
+        const which = { all: pairs.length, right: pairs.filter((id) => rate['which:' + id] === 1).length, missed: pairs.filter((id) => rate['which:' + id] === 0).length };
         const pct = [done / (ls.length || 1), P.chal.length ? P.solved / P.chal.length : null, P.prove.length ? P.right / P.prove.length : null,
+          which.right + which.missed ? which.right / which.all : null,
           quiz.length ? quiz.filter((v) => v === 1).length / quiz.length : null].filter((x) => x != null);
-        const started = done > 0 || quiz.length > 0 || out.length > 0 || P.solved > 0 || P.right > 0;
-        return { k, ls, done, quiz, out, P, started, score: pct.reduce((a, b) => a + b, 0) / (pct.length || 1) };
+        const started = done > 0 || quiz.length > 0 || out.length > 0 || P.solved > 0 || P.right > 0 || which.right + which.missed > 0;
+        return { k, ls, done, quiz, out, P, which, started, score: pct.reduce((a, b) => a + b, 0) / (pct.length || 1) };
       });
       const open = rows.filter((r) => r.started && r.score < 1);
       const weakest = open.length ? open.reduce((a, b) => (b.score < a.score ? b : a)) : rows.find((r) => r.score < 1);
       const cell = (n, of, href) => h('td', null, of ? (href ? h('a', { href }, `${n}/${of}`) : `${n}/${of}`) : h('span', { class: 'muted' }, '—'));
       const right = (vals) => (vals.length ? h('td', null, `${Math.round((100 * vals.filter((v) => v === 1).length) / vals.length)}%`, h('span', { class: 'muted small' }, ` of ${vals.length}`)) : h('td', null, h('span', { class: 'muted' }, '—')));
       app.append(section('🎯 Practice by stage', h('div', { class: 'card py-stage-table-card' },
-        h('p', { class: 'muted small' }, 'Lessons done · quiz and 🔮 predict: how many of your answers were right · ✏️ challenges solved · 🧪 snippets proved. ',
+        h('p', { class: 'muted small' }, 'Lessons done · quiz and 🔮 predict: how many of your answers were right · ✏️ challenges solved · 🧪 snippets proved · ❌/✅ traps picked right. ',
           h('span', { lang: 'hi' }, '🇮🇳 सबसे कमज़ोर stage पर 👉 लगा है — वहीं अभ्यास कीजिए।')),
         h('div', { class: 'py-stage-table-wrap' }, h('table', { class: 'py-ops py-stage-table' },
-          h('thead', null, h('tr', null, ...['Stage', '📗 Lessons', '🧠 Quiz', '🔮 Predict', '✏️ Change', '🧪 Prove'].map((t) => h('th', { scope: 'col' }, t)))),
+          h('thead', null, h('tr', null, ...['Stage', '📗 Lessons', '🧠 Quiz', '🔮 Predict', '✏️ Change', '🧪 Prove', '❌/✅ Traps'].map((t) => h('th', { scope: 'col' }, t)))),
           h('tbody', null, rows.map((r) => h('tr', { class: r === weakest ? 'weakest' : null },
             h('th', { scope: 'row' }, h('a', { href: '#/stage/' + r.k }, (r === weakest ? '👉 ' : '') + st()[r.k].emoji + ' ' + st()[r.k].name)),
             cell(r.done, r.ls.length), right(r.quiz), right(r.out),
             cell(r.P.solved, r.P.chal.length, r.P.next ? '#/practice/change:' + r.P.next.id : '#/practice/change'),
-            cell(r.P.right, r.P.prove.length, r.P.notYet.length ? '#/practice/proveit:' + r.P.notYet.map((l) => l.id).join(',') : '#/practice/proveit')))))),
+            cell(r.P.right, r.P.prove.length, r.P.notYet.length ? '#/practice/proveit:' + r.P.notYet.map((l) => l.id).join(',') : '#/practice/proveit'),
+            r.which.all ? h('td', null, h('a', { href: '#/practice/which:' + r.k }, `${r.which.right}/${r.which.all}`), r.which.missed ? h('span', { class: 'muted small', title: `${r.which.missed} picked wrong last time` }, ` ${r.which.missed}❌`) : null) : cell(0, 0)))))),
         weakest ? h('p', { class: 'small', style: { marginTop: '8px' } }, '👉 ', h('b', null, `Practise ${st()[weakest.k].name} next: `),
           weakest.P.next ? h('a', { href: '#/practice/change:' + weakest.P.next.id }, '✏️ its next challenge') : null,
           weakest.P.next && weakest.P.notYet.length ? ' · ' : null,
           weakest.P.notYet.length ? h('a', { href: '#/practice/proveit:' + weakest.P.notYet.map((l) => l.id).join(',') }, '🧪 the snippets that are not proved yet') : null,
-          !weakest.P.next && !weakest.P.notYet.length ? h('a', { href: '#/stage/' + weakest.k }, 'open the stage') : null) : null)));
+          weakest.which.missed ? [weakest.P.next || weakest.P.notYet.length ? ' · ' : null, h('a', { href: '#/practice/which:' + weakest.k }, `❌/✅ ${weakest.which.missed} trap${weakest.which.missed > 1 ? 's' : ''} you missed`)] : null,
+          !weakest.P.next && !weakest.P.notYet.length && !weakest.which.missed ? h('a', { href: '#/stage/' + weakest.k }, 'open the stage') : null) : null)));
     }
 
     // 🃏 Python words (glossary flashcards)

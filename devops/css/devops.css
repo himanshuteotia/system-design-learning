@@ -342,3 +342,5 @@ a.track-card:hover { border-color: var(--az); text-decoration: none; transform: 
 .jwt { overflow-wrap: anywhere; }
 .fic.match { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
 .fic.miss { opacity: .55; }
+/* the inline-code style above must not reach code blocks (e.g. lab step commands were pale on pale) */
+:is(.cmp-table, .chain-step, .plain-eng, .fu, .catch, .lab, .quiz-why, .quiz-opt, .gloss, .w-note) pre code { font-size: inherit; padding: 0; border-radius: 0; background: none; color: inherit; border: 0; }

@@ -75,6 +75,7 @@
       dailyBox(),
       fixBox(),
       dueBox(),
+      SD.pyTrapOfDay ? SD.pyTrapOfDay() : null,
       h('p', { class: 'ag-source' }, 'Simple English on purpose: short sentences, one idea at a time. Each lesson: why it matters → a picture → small code you can run → a playground → mistakes to avoid → exercises → quiz.')));
 
     app.append(h('div', { class: 'mode-cards' },
@@ -127,10 +128,13 @@
   function stageChips(k) {
     if (!SD.pyStagePractice) return null;
     const P = SD.pyStagePractice(stageLessons(k));
-    if (!P.chal.length && !P.prove.length) return null;
+    const rate = SD.store.get('py-rate', {}), pairs = stageLessons(k).filter((l) => (SD.pyWrongRight || {})[l.id]).map((l) => l.id);
+    const trapsRight = pairs.filter((id) => rate['which:' + id] === 1).length;
+    if (!P.chal.length && !P.prove.length && !pairs.length) return null;
     return h('div', { class: 'py-stage-chips small' },
       P.chal.length ? h('a', { class: 'tag', href: '#/practice/change' + (P.next ? ':' + P.next.id : ''), title: 'Change-it challenges solved' }, `✏️ ${P.solved}/${P.chal.length} challenges`) : null,
-      P.prove.length ? h('a', { class: 'tag', href: '#/practice/proveit' + (P.notYet.length ? ':' + P.notYet.map((l) => l.id).join(',') : ''), title: 'Prove-it snippets right' }, `🧪 ${P.right}/${P.prove.length} proved`) : null);
+      P.prove.length ? h('a', { class: 'tag', href: '#/practice/proveit' + (P.notYet.length ? ':' + P.notYet.map((l) => l.id).join(',') : ''), title: 'Prove-it snippets right' }, `🧪 ${P.right}/${P.prove.length} proved`) : null,
+      pairs.length ? h('a', { class: 'tag', href: '#/practice/which:' + k, title: 'Wrong-vs-right traps picked right' }, `❌/✅ ${trapsRight}/${pairs.length} traps`) : null);
   }
 
   // ================= One stage =================
@@ -143,7 +147,9 @@
     wrap.append(h('div', { class: 'lesson-meta' }, h('a', { href: '#/' }, '← Roadmap'), h('span', { class: 'muted small' }, `Stage ${i + 1} of ${keys.length} · ${S.weeks}`)),
       h('div', { class: 'lesson-head', style: { marginTop: '10px' } }, h('div', { class: 'lesson-emoji' }, S.emoji),
         h('div', null, h('h1', null, S.name), h('p', { class: 'one-line' }, S.blurb),
-          h('a', { class: 'btn', href: '#/revise/' + k, style: { textDecoration: 'none', marginTop: '6px', display: 'inline-block' } }, '📝 Revision sheet + mini test'))));
+          h('a', { class: 'btn', href: '#/revise/' + k, style: { textDecoration: 'none', marginTop: '6px', display: 'inline-block' } }, '📝 Revision sheet + mini test'), ' ',
+          (() => { const n = stageLessons(k).reduce((a, l) => a + ((SD.pyWrongRight || {})[l.id] || []).length, 0);
+            return n ? h('a', { class: 'btn', href: '#/traps/' + k, style: { textDecoration: 'none', marginTop: '6px', display: 'inline-block' } }, `🚩 ${n} traps to avoid`) : null; })())));
     if (SD.pyStagePracticeLine) wrap.append(SD.pyStagePracticeLine(stageLessons(k), { hindi: false }));
     const road = h('div', { class: 'road section' });
     stageLessons(k).forEach((l, n, arr) => {
@@ -326,6 +332,7 @@
       bar.innerHTML = '';
       bar.append(h('button', { type: 'button', class: cur === 'all' ? '' : 'off', onclick: () => { cur = 'all'; draw(); } }, '✨ All'),
         ...SD.pyCheats.map((g, i) => h('button', { type: 'button', class: cur === i ? '' : 'off', onclick: () => { cur = i; draw(); } }, g.e, ' ', g.group)),
+        h('a', { class: 'btn', href: '#/traps' }, '🚩 Python traps'),
         h('button', { type: 'button', onclick: () => window.print() }, '🖨️ Print / PDF'));
       body.innerHTML = '';
       SD.pyCheats.forEach((g, i) => {
@@ -429,6 +436,7 @@
     if (/^change:/.test(arg || '')) { changeFocus = arg.slice(7); arg = 'change'; }
     let proveFocus = null; const proveSeen = [];
     if (/^proveit:/.test(arg || '')) { proveFocus = arg.slice(8).split(',').filter(Boolean); arg = 'proveit'; }   // #/practice/proveit:<id,id> runs only these again   // #/practice/spot:<id,id> re-checks only these   // #/practice/rules:<lesson> reviews one lesson's cards
+    if (/^which:/.test(arg || '')) { const k = arg.slice(6); if (st()[k]) { sel.clear(); sel.add(k); } arg = 'which'; }   // #/practice/which:<stage> quizzes one stage's traps
     let mode = ['daily', 'quiz', 'drill', 'rules', 'bugs', 'spot', 'proveit', 'change', 'which', 'predict', 'fix', 'listen', 'chart', 'rebuild', 'words'].includes(arg) ? arg : 'daily', last = null;
     const newDaily = () => ({ plan: SD.pyDailyPlanNow([...sel]), i: 0, shown: false, keys: [], got: {} });
     let daily = newDaily();
@@ -443,6 +451,7 @@
     const filter = h('div', { class: 'cat-filter' });
     Object.keys(st()).forEach((k) => {
       const b = h('button', { type: 'button', 'data-cat': st()[k].color, onclick: () => { if (sel.has(k) && sel.size > 1) sel.delete(k); else sel.add(k); b.classList.toggle('off', !sel.has(k)); daily.shown = false; deal(); } }, st()[k].emoji, ' ', st()[k].name);
+      b.classList.toggle('off', !sel.has(k));   // a focus route can start with one stage selected
       filter.append(b);
     });
     const box = h('div', { class: 'card recall-big nd-practice' });
@@ -483,6 +492,16 @@
         h('p', { class: 'muted' }, info.streak > 1 ? `🔥 ${info.streak} days in a row. Small and regular wins.` : 'Come back tomorrow — short daily practice beats one long session.'),
         h('ul', { class: 'plain-list py-daily-list' }, daily.keys.map((k, i) => { const [kk, id] = k ? k.split(':') : [daily.plan[i]]; const L = byId[id] || (SD.pyErrors || []).filter((x) => x.id === id).map((x) => byId[x.lesson])[0];
           return h('li', null, k == null || daily.got[k] == null ? '⏭️ ' : daily.got[k] === 1 ? '✅ ' : '❌ ', icon[kk] || icon[daily.plan[i]] || '', ' ', L ? h('a', { href: '#/learn/' + L.id }, L.title) : h('span', { class: 'muted' }, 'skipped')); })),
+        // 📌 a trap you fell for today: its rule once more, while it still stings
+        (() => {
+          const missed = daily.keys.filter((k) => k && k.startsWith('which:') && daily.got[k] === 0).map((k) => k.split(':')[1]);
+          if (!missed.length) return null;
+          return h('div', { class: 'card py-daily-remember' }, h('div', { class: 'mini-title' }, '📌 Remember this trap'),
+            missed.map((id) => { const x = (SD.pyWrongRight[id] || [])[(daily.whichShown || {})[id] || 0]; if (!x) return null;
+              return h('div', null, h('p', { html: x.en }), h('p', { class: 'py-rem-hi', lang: 'hi', html: '🇮🇳 ' + x.hi }),
+                h('p', { class: 'small' }, '❌ ', h('code', null, x.wrongOut.split('\n').join(' / ')), ' → ✅ ', h('code', null, x.rightOut.split('\n').join(' / ')), ' · ',
+                  h('a', { href: '#/traps/' + byId[id].stage }, '🚩 more traps like this'))); }));
+        })(),
         h('div', { class: 'recall-actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => { daily = newDaily(); deal(); } }, '↻ Another round'), h('a', { class: 'btn', href: '#/progress' }, '📈 My progress')));
     }
     function one() {
@@ -616,19 +635,31 @@
     function which() {
       box.innerHTML = '';
       const byId = SD.pyById(), WR = SD.pyWrongRight || {};
-      const items = Object.keys(WR).filter((id) => byId[id] && sel.has(byId[id].stage)).map((id) => ({ id, key: 'which:' + id }));
+      const doneOnly = mode !== 'daily' && SD.store.get('py-which-done', false);   // "Only lessons I've finished" (the daily round always is)
+      const items = Object.keys(WR).filter((id) => byId[id] && sel.has(byId[id].stage) && (!doneOnly || SD.pyDone.has(id))).map((id) => ({ id, key: 'which:' + id }));
+      const doneSwitch = mode === 'daily' ? null : h('div', { class: 'py-which-switch small' },
+        SD.kit.toggle('Only lessons I’ve finished', (v) => { SD.store.set('py-which-done', v); last = null; deal(); }, doneOnly),
+        h('span', { class: 'muted' }, ` · ${items.length} of ${Object.keys(WR).filter((id) => byId[id] && sel.has(byId[id].stage)).length} lessons with traps`));
       const todays = mode === 'daily' ? SD.pyDailyWhichPick([...sel], daily.keys.filter(Boolean).map((k) => k.split(':')[1])) : null;
       if (mode === 'daily' && !todays) { daily.plan[daily.i] = 'spot'; one(); return; }   // nothing left for today: the spot step instead
       const p = items.filter(fresh);
-      if (!p.length && !todays) { box.append(h('p', { class: 'muted' }, 'No wrong-vs-right pairs for these stages yet.')); return; }
+      if (!p.length && !todays) {
+        box.append(doneSwitch, h('p', { class: 'muted' }, doneOnly ? 'No finished lesson with traps in these stages yet. Finish a lesson, pick other stages, or switch this off.' : 'No wrong-vs-right pairs for these stages yet.'));
+        return;
+      }
       let r = Math.random() * p.reduce((a, it) => a + weight(it), 0);
       const it = todays ? { id: todays, key: 'which:' + todays } : p.find((t) => (r -= weight(t)) <= 0) || p[0];
       last = it.key;
-      const L = byId[it.id], x = WR[it.id][0];
+      const L = byId[it.id], list = WR[it.id], seen = (SD._whichLast = SD._whichLast || {});
+      let pi = Math.floor(Math.random() * list.length);
+      if (list.length > 1 && pi === seen[it.id]) pi = (pi + 1) % list.length;   // a lesson with 2+ pairs: not the same one twice in a row
+      seen[it.id] = pi;
+      const x = list[pi];
+      if (mode === 'daily') (daily.whichShown = daily.whichShown || {})[it.id] = pi;   // the end screen repeats a missed trap's rule
       const clean = (c) => c.replace(/[ \t]+#[^\n"']*$/gm, '');   // end-of-line comments give the answer away
       const rightFirst = Math.random() < 0.5, order = rightFirst ? ['right', 'wrong'] : ['wrong', 'right'];
       const why = h('div', { class: 'nd-q-why' });
-      const cols = h('div', { class: 'py-wr-cols py-which' });
+      const cols = h('div', { class: 'py-wr-cols py-which', 'data-pair': pi });
       const pick = (k) => {
         if (cols.dataset.done) return;
         cols.dataset.done = '1';
@@ -647,7 +678,7 @@
         h('div', { class: 'mini-title' }, k ? 'B' : 'A'),
         SD.pyCode(clean(side === 'right' ? x.right : x.wrongShow || x.wrong), 'py', null, { norun: true }),
         h('button', { class: 'btn', type: 'button', onclick: () => pick(k) }, `This one is right (${k ? 'B' : 'A'})`))));
-      box.append(h('div', { class: 'kind' }, st()[L.stage].emoji, ' ', h('a', { href: '#/learn/' + L.id }, L.title)),
+      box.append(doneSwitch, h('div', { class: 'kind' }, st()[L.stage].emoji, ' ', h('a', { href: '#/learn/' + L.id }, L.title)),
         h('div', { class: 'prompt' }, '❌/✅ One of these has a common mistake. Which one is right?'),
         h('p', { class: 'muted small' }, 'Read both carefully. Think about what each one prints.'), cols, why);
     }

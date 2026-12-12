@@ -74,6 +74,41 @@ az storage account management-policy create -g rg-shop-data-dev \
   }]
 }` },
       ],
+      lab: {
+        goal: 'Use a storage account the modern way — Entra ID instead of keys — and see the control-plane / data-plane split, a short-lived SAS link and soft delete with your own eyes.',
+        cost: 'A Standard_LRS account holding a few bytes: well under one cent.',
+        steps: [
+          { t: 'Create a locked-down account (no public blobs, no shared keys, TLS 1.2+). Names must be 3–24 lowercase letters/digits and unique in Azure:', code: R`
+az group create -n rg-storage-lab -l eastus2
+az storage account create -g rg-storage-lab -n st<you>lab -l eastus2 --sku Standard_LRS --kind StorageV2 \
+  --allow-blob-public-access false --allow-shared-key-access false --min-tls-version TLS1_2` },
+          { t: 'Try to create a container with your Entra login — even if you are subscription <b>Owner</b>:', code: 'az storage container create --account-name st<you>lab -n reports --auth-mode login' },
+          'It fails with an authorization error (403). Owner and Contributor are <b>control-plane</b> roles: they manage the account, not the data inside it.',
+          { t: 'Give yourself a <b>data-plane</b> role on just this account, wait a minute for it to spread, and try again:', code: R`
+az role assignment create --assignee $(az ad signed-in-user show --query id -o tsv) \
+  --role "Storage Blob Data Contributor" \
+  --scope $(az storage account show -g rg-storage-lab -n st<you>lab --query id -o tsv)
+az storage container create --account-name st<you>lab -n reports --auth-mode login` },
+          { t: 'Upload and list a file:', code: R`
+echo "Q4 sales: 120" > q4.txt
+az storage blob upload --account-name st<you>lab -c reports -n q4.txt -f q4.txt --auth-mode login
+az storage blob list --account-name st<you>lab -c reports --auth-mode login -o table` },
+          { t: 'Share it for one hour with a <b>user delegation SAS</b> — signed with your Entra identity, not an account key (in Cloud Shell / Linux bash):', code: R`
+end=$(date -u -d '+1 hour' '+%Y-%m-%dT%H:%MZ')
+url=$(az storage blob generate-sas --account-name st<you>lab -c reports -n q4.txt --permissions r \
+  --expiry $end --auth-mode login --as-user --full-uri -o tsv)
+curl -s "$url"` },
+          'You see <i>Q4 sales: 120</i> without logging in — anyone with that URL can, until it expires. Keep SAS links short-lived and read-only.',
+          { t: 'Turn on blob soft delete, delete the file, then bring it back:', code: R`
+az storage account blob-service-properties update -g rg-storage-lab -n st<you>lab \
+  --enable-delete-retention true --delete-retention-days 7
+az storage blob delete --account-name st<you>lab -c reports -n q4.txt --auth-mode login
+az storage blob undelete --account-name st<you>lab -c reports -n q4.txt --auth-mode login
+az storage blob list --account-name st<you>lab -c reports --auth-mode login -o table` },
+          'The file is back. Without soft delete, that delete would have been permanent.',
+        ],
+        cleanup: 'az group delete -n rg-storage-lab --yes --no-wait',
+      },
       gotchas: [
         'Public containers left open “just for testing” — one of the most common cloud data leaks. Keep anonymous access disabled at the account level.',
         'Sharing the account key. It grants everything until someone rotates it. Use RBAC or short-lived user-delegation SAS.',
