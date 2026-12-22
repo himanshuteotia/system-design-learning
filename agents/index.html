@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="../nodejs/css/node.css">
   <link rel="stylesheet" href="../nodejs/css/node-widgets.css">
   <link rel="stylesheet" href="css/agents.css">
+  <link rel="stylesheet" href="../python/css/python.css">
+  <link rel="stylesheet" href="../css/guide.css">
   <script>
     try { const t = JSON.parse(localStorage.getItem('sd-theme')); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
@@ -18,17 +20,13 @@
   <header class="topbar">
     <a href="#/" class="logo">🤖 <span>AI Agents, Simply</span></a>
     <nav id="nav">
-      <a href="#/" data-r="home">🗺️ Roadmap</a>
-      <a href="#/plan" data-r="plan">🧭 Study plan</a>
-      <a href="#/loop" data-r="loop">🔁 The loop</a>
-      <a href="#/motions" data-r="motions">🎬 Motions</a>
+      <a href="#/" data-r="home">📘 Learn</a>
+      <a href="#/review" data-r="review">🔁 Review</a>
       <a href="#/lab" data-r="lab">🎮 Lab</a>
       <a href="#/capstone" data-r="capstone">🏗️ Capstone</a>
-      <a href="#/checklists" data-r="checklists">☑️ Checklists</a>
       <a href="#/cheatsheet" data-r="cheatsheet">📄 Cheat sheet</a>
-      <a href="#/practice" data-r="practice">🎯 Practice</a>
-      <a href="#/recall" data-r="recall">🧠 Recall</a>
       <a href="#/glossary" data-r="glossary">📖 Glossary</a>
+      <a href="../devops/index.html#/azure">☁️ Azure</a>
       <a href="../index.html">← System design</a>
     </nav>
     <div class="top-right">
@@ -70,6 +68,13 @@
   <script src="js/ag-checklists.js"></script>
   <script src="js/ag-capstone.js"></script>
   <script src="js/ag-cheats.js"></script>
+  <!-- guided lessons: ▶ Run comes from the Python section's engine -->
+  <script src="../python/js/py-engine.js"></script>
+  <script src="../js/guide.js"></script>
+  <script src="../js/guide-words.js"></script>
+  <script src="js/ag-guide-code.js"></script>
+  <script src="js/ag-guides.js"></script>
+  <script src="js/ag-guides2.js"></script>
   <script src="js/ag-pages.js"></script>
 </body>
 </html>

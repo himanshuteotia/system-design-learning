@@ -134,7 +134,7 @@ client = anthropic.Anthropic()
 def ask(prompt: str) -> str:
     r = client.messages.create(model="claude-opus-5-5", max_tokens=16000,
                                messages=[{"role": "user", "content": prompt}])
-    return r.content[0].text
+    return next(b.text for b in r.content if b.type == "text")
 
 # ── Tier 1: single call ───────────────────────────────────────────
 reply = ask(f"Write a polite reply to this ticket:\\n{ticket}")

@@ -17,22 +17,30 @@
     h('div', { class: 'iq-q' }, l.title),
     h('div', { class: 'iq-prev' }, strip(l.one)));
 
-  // ================= Home: the roadmap =================
-  SD.pages.home = (app) => {
+  // ================= Guided lessons (js/guide.js) =================
+  SD.guide.setup({
+    site: 'ag', homeHref: '#/', href: (id) => '#/learn/' + id, core: SD.agCore,
+    done: { has: (id) => SD.agDone.has(id), set: (id) => SD.agDone.toggle(id) },
+    code: (c, lang) => SD.agCode(c, lang),
+    play: (box, v) => SD.agWidget(box, { id: v.id, opts: v.opts }),
+  });
+  SD.pages.review = SD.guide.review;
+
+  // ================= Home: the next step and the core path =================
+  SD.pages.home = (app) => SD.guide.home(app, {
+    title: 'Learn AI agents, <em>one small step at a time</em>.',
+    lead: 'Short lessons, one idea per screen, a question after each idea. You build one agent for a small lamp shop and run the code here in the page. No account or API key needed.',
+    moreLabel: `Show everything: all ${SD.ag.length} lessons, the lab, checklists and more`,
+    moreNote: 'You don’t need this to learn the basics. Use it later, when you look for something.',
+    more: everything,
+  });
+
+  // ================= The full roadmap (behind the button on Home) =================
+  function everything(app) {
     const total = SD.ag.length, done = SD.agDone.count();
-    const next = SD.agOrdered().find((l) => !SD.agDone.has(l.id));
     const toys = SD.ag.filter(hasToy).length;
-    app.append(h('section', { class: 'hero' },
-      h('h1', null, 'AI agents, ', h('em', null, 'without the magic'), '.'),
-      h('p', { class: 'lead' }, `An agent is one loop: a model decides, a tool runs, the result goes back in. Everything else is plumbing — and the plumbing is where quality and safety come from. ${total} lessons in ${Object.keys(st()).length} stages: the loop by hand, a real harness, sandboxing and egress control, LangChain and MCP, then shipping it at work. ${toys} interactive playgrounds, runnable Python, quizzes.`),
-      h('div', { class: 'nd-progress' },
-        h('div', { class: 'nd-bar' }, h('i', { style: { width: (total ? (100 * done) / total : 0) + '%' } })),
-        h('span', { class: 'muted small' }, `${done} of ${total} lessons done`)),
-      h('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '14px' } },
-        next ? h('a', { class: 'btn primary big', href: '#/learn/' + next.id }, done ? `Continue: ${next.title} →` : 'Start lesson 1 →') : null,
-        h('a', { class: 'btn big', href: '#/loop' }, '🔁 See the loop run'),
-        h('a', { class: 'btn big', href: '#/plan' }, '🧭 Study plan')),
-      h('p', { class: 'ag-source' }, 'Built from the “AI Agents — Start Here” notes (harness, sandboxing, egress, worktrees, LangChain, MCP), rewritten as proper lessons with diagrams and playgrounds.')));
+    app.append(h('div', { class: 'section' }, h('h2', null, 'Everything'),
+      h('p', { class: 'muted' }, `${total} lessons in ${Object.keys(st()).length} stages and ${toys} playgrounds. ${done} lessons done.`)));
 
     app.append(h('div', { class: 'mode-cards' },
       [['#/loop', '🔁', 'The agent loop, animated', 'Watch a real run step by step: goal → model → tool → result → model → answer. Then break it.'],
@@ -77,7 +85,7 @@
     }
     search.addEventListener('input', () => { f.text = search.value; draw(); });
     draw();
-  };
+  }
 
   // ================= One stage =================
   SD.pages.stage = (app, k) => {
@@ -110,13 +118,28 @@
     const order = SD.agOrdered();
     const idx = order.indexOf(L), prev = order[idx - 1], next = order[idx + 1];
     const inStage = stageLessons(L.stage);
+    const guide = SD.guide.data[id], place = guide && SD.guide.place(id);
     const wrap = h('div', { 'data-cat': st()[L.stage].color, class: 'nd-lesson' });
     app.append(wrap);
 
+    if (guide) {
+      wrap.className = 'gd-page';
+      wrap.append(h('div', { class: 'lesson-meta' }, h('a', { href: '#/' }, '← All lessons'),
+        h('span', { class: 'muted small' }, (place ? `Lesson ${place.n} of ${place.of} · ` : '') + `about ${guide.mins} minutes`)),
+        h('h1', { class: 'gd-title' }, guide.title));
+      SD.guide.render(wrap, id);
+      SD.guide.reference(wrap, (box) => { box.classList.add('nd-lesson'); notes(box); });
+      return;
+    }
     wrap.append(h('div', { class: 'lesson-meta' }, h('a', { href: '#/' }, '← Roadmap'), stageChip(L.stage),
       h('span', { class: 'muted small' }, `Lesson ${inStage.indexOf(L) + 1} of ${inStage.length}`), lvl(L.level)),
       h('div', { class: 'lesson-head', style: { marginTop: '10px' } }, h('div', { class: 'lesson-emoji' }, L.e),
         h('div', { style: { minWidth: 0 } }, h('h1', null, L.title), h('p', { class: 'one-line', html: L.one }))));
+    wrap.append(h('div', { class: 'gd-lookup' }, '📚 This is a longer page for looking things up. New to agents? Start with the ', h('a', { href: '#/' }, 'core path'), ' first.'));
+    notes(wrap);
+
+    // The full notes: shown directly for look-up lessons, and inside "Full notes" for guided ones.
+    function notes(wrap) {
 
     const toc = [];
     const anchor = (name) => { const a = 'sec-' + toc.length; toc.push([a, name]); return a; };
@@ -141,7 +164,7 @@
     if (L.widget) { const box = h('div', { id: anchor('🎮 Playground') }); wrap.append(section('🎮 Playground — play with it', box)); SD.agWidget(box, L.widget); }
 
     if (L.gotchas && L.gotchas.length) wrap.append(h('div', { class: 'section', id: anchor('🚩 Gotchas') }, h('div', { class: 'section-title' }, '🚩 Gotchas & common mistakes'),
-      h('div', { class: 'card catch' }, h('ul', { class: 'plain-list' }, L.gotchas.map((g) => h('li', { html: g }))))));
+      h('div', { class: 'card catch' }, SD.guide.shortList(L.gotchas, 3))));
 
     if (L.tryit && L.tryit.length) wrap.append(h('div', { class: 'section', id: anchor('🧑‍💻 Try it') }, h('div', { class: 'section-title' }, '🧑‍💻 Try it yourself (open your editor and terminal)'),
       h('div', { class: 'followups' }, L.tryit.map((t, n) => h('div', { class: 'card nd-try' },
@@ -164,17 +187,18 @@
     if (rel.length) wrap.append(section('🔗 Related lessons', h('div', { class: 'iq-grid' }, rel.map(lessonCard))));
 
     const btn = h('button', { class: 'btn big done-btn', type: 'button' });
-    const paint = () => { const d = SD.agDone.has(L.id); btn.classList.toggle('is-done', d); btn.textContent = d ? '✓ Done' : 'Mark lesson as done ✓'; };
+    function paint() { const d = SD.agDone.has(L.id); btn.classList.toggle('is-done', d); btn.textContent = d ? '✓ Done' : 'Mark lesson as done ✓'; }
     btn.addEventListener('click', () => { SD.agDone.toggle(L.id); paint(); });
     paint();
-    wrap.append(h('div', { class: 'card section got-it' }, h('span', null, 'Did the exercises work for you, and can you explain this to a teammate?'), btn));
-    wrap.append(h('div', { class: 'lesson-nav' },
+    if (!guide) wrap.append(h('div', { class: 'card section got-it' }, h('span', null, 'Did the exercises work for you, and can you explain this to a teammate?'), btn));
+    if (!guide) wrap.append(h('div', { class: 'lesson-nav' },
       prev ? h('a', { class: 'road-card', href: '#/learn/' + prev.id }, h('div', { class: 'muted small' }, '← Previous'), h('b', null, prev.e, ' ', prev.title)) : h('span'),
       next ? h('a', { class: 'road-card next', href: '#/learn/' + next.id }, h('div', { class: 'muted small' }, next.stage !== L.stage ? `Next stage: ${st()[next.stage].name} →` : 'Next →'), h('b', null, next.e, ' ', next.title))
         : h('a', { class: 'road-card next', href: '#/' }, h('div', { class: 'muted small' }, 'You finished the path 🎉'), h('b', null, 'Back to the roadmap'))));
 
     if (toc.length > 2) {
       tocBox.append(h('span', { class: 'muted small' }, 'On this page:'), ...toc.map(([a, name]) => h('a', { href: 'javascript:void 0', onclick: () => document.getElementById(a).scrollIntoView({ behavior: 'smooth', block: 'start' }) }, strip(name))));
+    }
     }
   };
   SD.pages.l = SD.pages.learn; // alias used by the shared decision-tree widget

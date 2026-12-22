@@ -1075,7 +1075,7 @@ def summarise(chunk) -> str:
     r = client.messages.create(model=CHEAP, max_tokens=2000, messages=[{"role": "user", "content":
         "Summarise these agent steps for the agent itself: what was tried, what was learned, "
         "which files/ids matter, what remains. Keep exact names and numbers.\\n\\n" + text}])
-    return r.content[0].text
+    return next(b.text for b in r.content if b.type == "text")
 
 def compact(messages, last_input_tokens, keep_recent=6):
     if last_input_tokens < THRESHOLD or len(messages) <= keep_recent + 2:

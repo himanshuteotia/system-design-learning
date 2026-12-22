@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../interview/css/interview.css">
   <link rel="stylesheet" href="css/devops.css">
   <link rel="stylesheet" href="css/incident.css">
+  <link rel="stylesheet" href="../css/guide.css">
   <script>
     try { const t = JSON.parse(localStorage.getItem('sd-theme')); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
@@ -16,17 +17,14 @@
   <header class="topbar">
     <a href="#/" class="logo">⚙️ <span>DevOps, Simply</span></a>
     <nav id="nav">
-      <a href="#/" data-r="home">🏠 Tracks</a>
-      <a href="#/azure" data-r="azure">☁️ Azure roadmap</a>
-      <a href="#/map" data-r="map">🗺️ Big picture</a>
-      <a href="#/notes" data-r="notes">📝 Notes</a>
+      <a href="#/azure" data-r="azure">📘 Learn Azure</a>
+      <a href="#/review" data-r="review">🔁 Review</a>
       <a href="#/cli" data-r="cli">⌨️ Azure CLI</a>
-      <a href="#/quiz" data-r="quiz">🧪 Quiz</a>
-      <a href="#/recall" data-r="recall">🔁 Recall</a>
-      <a href="#/changes" data-r="changes">📰 Changes</a>
+      <a href="#/map" data-r="map">🗺️ Big picture</a>
       <a href="#/glossary" data-r="glossary">📖 Glossary</a>
-      <a href="../index.html">← Notes</a>
-      <a href="../interview/index.html">🎤 Interview Qs</a>
+      <a href="#/" data-r="home">🧭 Tracks</a>
+      <a href="../agents/index.html">🤖 Agents</a>
+      <a href="../index.html">← System design</a>
     </nav>
     <div class="top-right">
       <a href="#/azure" id="dv-pill" class="pill" title="Azure lessons you marked as understood"></a>
@@ -65,6 +63,11 @@
   <script src="js/az-changes.js"></script>
   <script src="js/az-extras.js"></script>
   <script src="js/az-notes.js"></script>
+  <!-- guided lessons -->
+  <script src="../js/guide.js"></script>
+  <script src="../js/guide-words.js"></script>
+  <script src="js/az-guides.js"></script>
+  <script src="js/az-guides2.js"></script>
   <script src="js/pages.js"></script>
 </body>
 </html>

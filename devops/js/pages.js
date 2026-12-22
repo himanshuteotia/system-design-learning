@@ -12,7 +12,7 @@
 
   // ================= Hub: all DevOps tracks =================
   SD.pages.home = (app) => {
-    const n = dv.done.count(), total = dv.lessons.length;
+    const core = SD.dvCore.flatMap((p) => p.ids), n = core.filter((id) => dv.done.has(id)).length, total = core.length;
     app.append(h('section', { class: 'hero' },
       h('h1', null, 'DevOps, ', h('em', null, 'step by step'), '.'),
       h('p', { class: 'lead' }, 'DevOps is how a team gets code from a laptop to real users quickly and safely — and keeps it running. It is a loop, not a job title: every change goes round it, and automation makes each lap faster and less scary.'),
@@ -25,32 +25,45 @@
         h('span', { class: 'track-tag' }, live ? 'Start here' : 'Coming next'),
         h('div', { class: 't-emoji' }, t.e), h('h3', null, t.name), h('p', null, t.blurb),
       ];
-      if (live) kids.push(h('div', { class: 'progress' }, h('i', { style: { width: (total ? 100 * n / total : 0) + '%' } })), h('span', { class: 'small muted' }, `${n} of ${total} lessons understood`));
+      if (live) kids.push(h('div', { class: 'progress' }, h('i', { style: { width: (total ? 100 * n / total : 0) + '%' } })), h('span', { class: 'small muted' }, `${n} of ${total} core lessons done`));
       return live ? h('a', { class: 'track-card live', href: '#/' + t.id }, kids) : h('div', { class: 'track-card soon' }, kids);
     }))));
 
     app.append(section('🗺️ Why Azure first, and how the track is built', null, h('div', { class: 'grid grid-2' },
       h('div', { class: 'card' }, h('h3', null, '☁️ Cloud before tools'), h('p', { class: 'muted' }, 'Pipelines, containers and Terraform all deploy to somewhere. Learning one cloud properly — its identity model, networking and deployment options — makes every later DevOps tool make sense.')),
       h('div', { class: 'card' }, h('h3', null, '🧩 Every lesson has the same shape'), h('ul', { class: 'plain-list' },
-        h('li', null, '🗣️ The idea in plain English, and a picture to remember it'),
-        h('li', null, '🎮 An interactive diagram or playground'),
-        h('li', null, '⌨️ Real commands and config you can copy'),
-        h('li', null, '🧪 A hands-on lab, and a quick check'))))));
+        h('li', null, '🎬 A situation from a small lamp shop, and a first guess'),
+        h('li', null, '✋ One idea per screen, with a question after each'),
+        h('li', null, '🗣️ Say it in your own words, then do a small task'),
+        h('li', null, '📚 Full notes below, with commands, labs and playgrounds'))))));
   };
 
-  // ================= Azure roadmap =================
-  SD.pages.azure = (app) => {
+  // ================= Guided lessons (js/guide.js) =================
+  SD.guide.setup({
+    site: 'dv', homeHref: '#/azure', href: (id) => '#/l/' + id, core: SD.dvCore,
+    done: { has: (id) => dv.done.has(id), set: (id) => dv.done.toggle(id) },
+    code: (c, lang, title) => dv.code(title || '', c, lang),
+    // v.from = show that lesson's own diagram; otherwise a playground by id
+    play: (box, v) => SD.diag.render(box, v.from ? dv.byId()[v.from].d : { type: 'widget', id: v.id, opts: v.opts }),
+  });
+  SD.pages.review = SD.guide.review;
+
+  // ================= Azure: the next step and the core path =================
+  SD.pages.azure = (app) => SD.guide.home(app, {
+    title: 'Learn Azure, <em>one small step at a time</em>.',
+    lead: 'Short lessons, one idea per screen, a question after each idea. You move a small lamp shop to Azure, and then you give it an AI agent. An Azure account helps, but you can learn without one.',
+    moreLabel: `Show everything: all ${dv.lessons.length} lessons, notes, quiz and more`,
+    moreNote: 'You don’t need this to learn the basics. Use it later, when you look for something.',
+    more: everything,
+  });
+
+  // ================= The full roadmap (behind the button) =================
+  function everything(app) {
     const all = dv.ordered();
     const n = dv.done.count();
-    const nextUp = all.find((l) => !dv.done.has(l.id)) || all[0];
-    app.append(h('section', { class: 'hero' },
-      h('h1', null, 'Learn ', h('em', null, 'Azure'), ', from zero to shipping code.'),
-      h('p', { class: 'lead' }, `${all.length} lessons in ${Object.keys(mods).length} modules. Go in order the first time — each module builds on the one before. ${n} understood so far.`),
-      h('div', { class: 'progress', style: { maxWidth: '520px', margin: '12px 0' } }, h('i', { style: { width: (100 * n / all.length) + '%' } })),
-      h('div', { class: 'w-row' },
-        nextUp ? h('a', { class: 'btn primary', href: '#/l/' + nextUp.id }, n ? '▶ Continue: ' : '▶ Start: ', nextUp.title) : null,
-        h('a', { class: 'btn', href: '#/cli' }, '⌨️ CLI cheat sheet'),
-        h('a', { class: 'btn', href: '#/quiz' }, '🧪 Test yourself'))));
+    app.append(h('div', { class: 'section' }, h('h2', null, 'Everything'),
+      h('p', { class: 'muted' }, `${all.length} lessons in ${Object.keys(mods).length} modules. ${n} done.`),
+      h('div', { class: 'w-row' }, [['#/map', '🗺️ Big picture'], ['#/notes', '📝 Notes'], ['#/cli', '⌨️ CLI cheat sheet'], ['#/quiz', '🧪 Quiz'], ['#/recall', '🧠 Recall cards'], ['#/changes', '📰 What changed'], ['#/glossary', '📖 Glossary']].map(([href, t]) => h('a', { class: 'btn', href }, t)))));
 
     let num = 0;
     Object.keys(mods).forEach((k) => {
@@ -74,7 +87,7 @@
           ['AZ-204', 'Developing Solutions for Azure — App Service, Functions, Cosmos DB, messaging'], ['AZ-400', 'DevOps Engineer Expert — pipelines, IaC, release strategy, monitoring (needs AZ-104 or AZ-204)']]
           .map(([a, b]) => h('div', { class: 'cert' }, h('b', null, a), h('span', null, b)))),
       h('p', { class: 'small muted', style: { marginTop: '8px' } }, 'Exam codes and requirements change — confirm on Microsoft Learn before booking.')));
-  };
+  }
 
   // ================= One lesson =================
   SD.pages.l = (app, id) => {
@@ -83,14 +96,30 @@
     if (!L) { location.hash = '#/azure'; return; }
     const i = all.indexOf(L), prev = all[i - 1], next = all[i + 1];
     const m = mods[L.mod];
-    const wrap = h('div', { 'data-cat': m.color });
-    app.append(wrap);
+    const guide = SD.guide.data[id];
+    if (guide) {
+      const place = SD.guide.place(id);
+      const page = h('div', { class: 'gd-page', 'data-cat': m.color });
+      app.append(page);
+      page.append(h('div', { class: 'lesson-meta' }, h('a', { href: '#/azure' }, '← All lessons'),
+        h('span', { class: 'muted small' }, (place ? `Lesson ${place.n} of ${place.of} · ` : '') + `about ${guide.mins} minutes`)),
+        h('h1', { class: 'gd-title' }, guide.title));
+      SD.guide.render(page, id);
+      SD.guide.reference(page, (box) => notes(box));
+      return;
+    }
+    const outer = h('div', { 'data-cat': m.color });
+    app.append(outer);
+    notes(outer);
 
+    // The full notes: shown directly for look-up lessons, and inside "Full notes" for guided ones.
+    function notes(wrap) {
     const toc = h('div', { class: 'lesson-toc no-print' });
     wrap.append(h('div', { class: 'lesson-meta' }, h('a', { href: '#/azure' }, '← Azure roadmap'), modChip(L.mod), levelDots(L.level || 1),
       h('span', { class: 'small muted' }, `⏱ ~${L.mins || 10} min · lesson ${i + 1} of ${all.length}`)));
     wrap.append(h('div', { class: 'lesson-head', style: { marginTop: '12px' } }, h('div', { class: 'lesson-emoji' }, L.e),
       h('div', null, h('h1', null, L.title), h('p', { class: 'one-line' }, L.sub))), toc);
+    if (!guide) wrap.append(h('div', { class: 'gd-lookup' }, '📚 This is a longer page for looking things up. New to Azure? Start with the ', h('a', { href: '#/azure' }, 'core path'), ' first.'));
 
     const add = (key, title, el) => { wrap.append(section(title, 'sec-' + key, el)); toc.append(h('a', { href: 'javascript:void 0', onclick: () => document.getElementById('sec-' + key).scrollIntoView({ behavior: 'smooth', block: 'start' }) }, title.replace(/\s*\(.*\)$/, ''))); };
 
@@ -131,7 +160,7 @@
         h('div', null, c.note ? h('p', { class: 'code-note', html: c.note }) : null, dv.code(c.t, c.c, c.lang || 'bash')))));
     }
     if (L.lab) { const box = h('div'); add('lab', '🧪 Hands-on lab', box); dv.lab(box, L); }
-    if (L.gotchas) add('gotchas', '🚩 Gotchas people hit', h('div', { class: 'card catch' }, h('ul', { class: 'plain-list' }, L.gotchas.map((g) => h('li', { html: g })))));
+    if (L.gotchas) add('gotchas', '🚩 Gotchas people hit', h('div', { class: 'card catch' }, SD.guide.shortList(L.gotchas, 3)));
     if (L.quiz) { const box = h('div'); add('quiz', '✅ Quick check', box); dv.quiz(box, L.quiz); }
     if (L.keywords) wrap.append(section('🏷️ Words to know', null, h('div', { class: 'kw' }, L.keywords.map((k) => h('span', { class: 'kw-chip' }, k)))));
     if (L.docs) wrap.append(h('p', { class: 'small muted' }, '📘 Go deeper on Microsoft Learn: search for ', L.docs.map((d, k) => [k ? ', ' : '', h('b', null, '“' + d + '”')])));
@@ -140,11 +169,13 @@
     const paint = () => { const d = dv.done.has(L.id); btn.classList.toggle('is-done', d); btn.textContent = d ? '✓ Understood' : 'Mark as understood ✓'; };
     btn.addEventListener('click', () => { dv.done.toggle(L.id); paint(); });
     paint();
+    if (guide) return;
     wrap.append(h('div', { class: 'card section got-it' }, h('span', null, 'Could you explain this lesson to a teammate in two minutes?'), btn));
     wrap.append(h('div', { class: 'lesson-nav' },
       prev ? h('a', { class: 'road-card', href: '#/l/' + prev.id }, h('div', { class: 'muted small' }, '← Previous'), h('b', null, prev.e, ' ', prev.title)) : h('span'),
       next ? h('a', { class: 'road-card next', href: '#/l/' + next.id }, h('div', { class: 'muted small' }, next.mod !== L.mod ? `Next module: ${mods[next.mod].name} →` : 'Next →'), h('b', null, next.e, ' ', next.title))
         : h('a', { class: 'road-card next', href: '#/azure' }, h('div', { class: 'muted small' }, 'Track complete →'), h('b', null, 'Back to the roadmap'))));
+    }
   };
 
   // ================= Azure CLI cheat sheet =================

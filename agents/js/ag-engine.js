@@ -31,7 +31,8 @@
   };
   SD.agPill = () => {
     const p = document.getElementById('ag-pill');
-    if (p) p.textContent = `✓ ${SD.agDone.count()} / ${SD.ag.length}`;
+    const core = (SD.agCore || []).flatMap((x) => x.ids);
+    if (p) p.textContent = `✓ ${core.filter((id) => SD.agDone.has(id)).length} / ${core.length}`;
   };
 
   // ------------------------------------------------------------------

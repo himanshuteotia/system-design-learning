@@ -47,7 +47,8 @@
   };
   dv.pill = () => {
     const p = document.getElementById('dv-pill');
-    if (p) p.textContent = `✓ ${dv.done.count()} / ${dv.lessons.length}`;
+    const core = (SD.dvCore || []).flatMap((x) => x.ids);
+    if (p) p.textContent = `✓ ${core.filter((id) => dv.done.has(id)).length} / ${core.length}`;
   };
 
   // Raw template tag for code samples: keeps backslashes as typed; write `$\{x}` to get a literal `${x}`.
